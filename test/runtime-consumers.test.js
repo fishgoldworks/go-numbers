@@ -24,7 +24,7 @@ test('consumer-floor verification fails when the required historical executables
   const env = { ...process.env };
   for (const name of ['NODE8_BIN', 'NODE_ESM_BIN', 'NODE13_BIN', 'NODE13_ESM_BIN', 'NODE13_UNFLAGGED_ESM_BIN'])
     delete env[name];
-  const result = spawnSync(process.execPath, ['scripts/test-compatibility.js'], {
+  const result = spawnSync(process.execPath, ['scripts/test-runtime.js'], {
     cwd: root,
     env,
     encoding: 'utf8',
@@ -44,7 +44,7 @@ test('a current interpreter cannot stand in for the declared CommonJS floor', ()
     NODE13_UNFLAGGED_ESM_BIN: process.execPath
   };
   delete env.NODE13_BIN;
-  const result = spawnSync(process.execPath, ['scripts/test-compatibility.js'], {
+  const result = spawnSync(process.execPath, ['scripts/test-runtime.js'], {
     cwd: root,
     env,
     encoding: 'utf8',
@@ -65,7 +65,7 @@ for (const missing of ['NODE13_ESM_BIN', 'NODE13_UNFLAGGED_ESM_BIN']) {
       NODE13_UNFLAGGED_ESM_BIN: process.execPath
     };
     delete env[missing];
-    const result = spawnSync(process.execPath, ['scripts/test-compatibility.js'], {
+    const result = spawnSync(process.execPath, ['scripts/test-runtime.js'], {
       cwd: root,
       env,
       encoding: 'utf8',

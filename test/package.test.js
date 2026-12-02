@@ -33,7 +33,7 @@ test('consumer export map contains exactly the supported public paths', () => {
   }
   expectedExports.push('./src/Numbers', './src/Numbers.js', './src/parseInt', './src/parseInt.js');
   assert.deepEqual(Object.keys(manifest.exports).sort(), expectedExports.sort());
-  assert.deepEqual(Object.keys(manifest.typesVersions['*']).sort(), functions.sort());
+  assert.equal(manifest.typesVersions, undefined);
 });
 
 test('the package retains its copyright under MIT', () => {
@@ -69,7 +69,7 @@ test('actual npm tarball installs offline and supports CJS/ESM/individual import
     for (const name of paths) {
       assert.match(
         name,
-        /^(?:dist\/go-numbers(?:\.min)?\.js(?:\.map)?|[A-Za-z]+\.js|index\.(?:mjs|d\.ts|d\.mts)|esm\/[A-Za-z]+\.(?:mjs|d\.mts)|src\/(?:internal\/)?[A-Za-z]+\.(?:js|d\.ts)|package\.json|README\.md|docs\/API\.md|CHANGELOG\.md|LICENSE\.md|MIGRATION\.md)$/
+        /^(?:dist\/go-numbers(?:\.min)?\.js(?:\.map)?|[A-Za-z]+\.(?:js|d\.ts)|index\.(?:mjs|d\.mts)|esm\/[A-Za-z]+\.(?:mjs|d\.mts)|src\/(?:internal\/)?[A-Za-z]+\.(?:js|d\.ts)|package\.json|README\.md|docs\/API\.md|CHANGELOG\.md|LICENSE\.md|MIGRATION\.md)$/
       );
     }
     const expectedPaths = [

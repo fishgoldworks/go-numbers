@@ -178,7 +178,7 @@ function checkTypes(directory = root) {
       );
     }
   } finally {
-    assert.equal(path.dirname(temporary), os.tmpdir());
+    assert.equal(path.dirname(temporary), path.resolve(os.tmpdir()));
     fs.rmSync(temporary, { recursive: true, force: true });
   }
   console.log(examples.length + ' TypeScript examples compile with and without exactOptionalPropertyTypes.');

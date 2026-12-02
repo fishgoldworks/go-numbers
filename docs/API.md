@@ -30,7 +30,7 @@ See the README for [installation and runtime support](../README.md#runtime-suppo
 
 Determines whether a value is a finite integer.
 
-Values outside the safe-integer range can still be integers; use `isSafeInteger` when adjacent integers must remain distinguishable. Primitive numbers and genuine `Number` boxes are supported; unrelated values return `false` without conversion hooks.
+Values outside the safe-integer range can still be integers; use [`isSafeInteger`](#issafeintegervalue) when adjacent integers must remain distinguishable. Primitive numbers and genuine `Number` boxes are supported; unrelated values return `false` without conversion hooks.
 
 **Parameters**
 
@@ -61,7 +61,7 @@ isInteger(Infinity);           // => false
 
 Determines whether a value is an integer within the safe-integer bounds.
 
-The check applies to the number already represented in memory; it cannot recover previously rounded digits. Primitive numbers and genuine `Number` boxes are supported; unrelated values return `false` without conversion hooks.
+The inclusive bounds are [`MIN_SAFE_INTEGER`](#min_safe_integer) and [`MAX_SAFE_INTEGER`](#max_safe_integer). The check applies to the number already represented in memory; it cannot recover previously rounded digits. Primitive numbers and genuine `Number` boxes are supported; unrelated values return `false` without conversion hooks.
 
 **Parameters**
 
@@ -70,7 +70,7 @@ The check applies to the number already represented in memory; it cannot recover
 | --- | --- | --- |
 | `value` | `unknown` | The value to inspect. |
 
-**Returns:** `boolean` — `true` if the numeric value is an integer between `MIN_SAFE_INTEGER` and `MAX_SAFE_INTEGER`, inclusive; otherwise `false`.
+**Returns:** `boolean` — `true` if the numeric value is an integer within the safe-integer bounds; otherwise `false`.
 
 **Examples**
 
@@ -147,7 +147,7 @@ isInfinite(NaN);                     // => false
 
 Determines whether a value is primitive `NaN`.
 
-Unlike the other numeric predicates, this does not unwrap `Number` boxes. Boxed `NaN` returns `false`. This follows `Number.isNaN`, not the coercing global `isNaN`.
+Unlike the other numeric predicates, this does not unwrap `Number` boxes. Boxed `NaN` returns `false`. This follows `Number.isNaN`. JavaScript’s global predicate coerces its input.
 
 **Parameters**
 
@@ -256,7 +256,7 @@ isPositive(Symbol('3'));       // => false
 
 **Notes**
 
-Use `isFinite` as an additional check when infinities are not allowed.
+Use [`isFinite`](#isfinitevalue) as an additional check when infinities are not allowed.
 
 ---
 
@@ -288,7 +288,7 @@ isNegative(Object.create(null));   // => false
 
 **Notes**
 
-Use `isFinite` as an additional check when infinities are not allowed.
+Use [`isFinite`](#isfinitevalue) as an additional check when infinities are not allowed.
 
 ---
 
@@ -296,7 +296,7 @@ Use `isFinite` as an additional check when infinities are not allowed.
 
 Determines whether a value is either signed zero.
 
-This is an exact zero check; use `isClose` for tolerance-based comparison. Primitive numbers and genuine `Number` boxes are supported; unrelated values return `false` without conversion hooks.
+This is an exact zero check; use [`isClose`](#isclosea-b-options) for tolerance-based comparison. Primitive numbers and genuine `Number` boxes are supported; unrelated values return `false` without conversion hooks.
 
 **Parameters**
 
@@ -528,7 +528,7 @@ parseFinite('missing');            // => undefined
 
 **Notes**
 
-Require a complete decimal/scientific representation and a **finite result**. The decimal grammar matches `parseStrict`, including `.5`, `12.`, and `e`/`E` exponents, but non-finite results and overflow return the fallback. Nothing is implicitly trimmed.
+Require a complete decimal/scientific representation and a **finite result**. The decimal grammar matches [`parseStrict`](#parsestrictvalue-defaultvalue), including `.5`, `12.`, and `e`/`E` exponents, but non-finite results and overflow return the fallback. Nothing is implicitly trimmed.
 
 Only primitive strings/numbers and genuine `String`/`Number` boxes are accepted. Arrays, functions, unrelated objects, forged boxes, and proxies are rejected **without reading conversion hooks**. Cross-realm boxes use their intrinsic stored values.
 
@@ -575,7 +575,7 @@ parseSafeInteger(Infinity, null);              // => null
 Object.is(parseSafeInteger('-000'), -0);       // => true
 ```
 
-The text is validated **before** numeric conversion. This prevents a fractional string such as `'1.0000000000000001'` from rounding into an accepted integer. This parser does not truncate or floor; `getInteger` remains available for intentional flooring.
+The text is validated **before** numeric conversion. This prevents a fractional string such as `'1.0000000000000001'` from rounding into an accepted integer. This parser does not truncate or floor; [`getInteger`](#getintegervalue-defaultvalue) remains available for intentional flooring.
 
 Both safe parsers preserve the exact supplied fallback, including objects, falsy values, and signed zero. The second argument is always a fallback, **never an options object**.
 
@@ -594,7 +594,7 @@ Object.is(parseSafeInteger('', -0), -0);       // => true
 
 String input must contain **an optional sign followed by one or more ASCII decimal digits**. Leading zeros are accepted. Decimal points, exponents, whitespace, radix prefixes, and separators are rejected. The resulting integer must lie within the inclusive safe-integer bounds.
 
-Primitive number inputs are checked as already-represented numeric values, so `parseSafeInteger(1e3)` succeeds whereas the string `'1e3'` is deliberately rejected. Number/string boxes and unsupported inputs follow the no-arbitrary-conversion policy of `parseFinite`.
+Primitive number inputs are checked as already-represented numeric values, so `parseSafeInteger(1e3)` succeeds whereas the string `'1e3'` is deliberately rejected. Number/string boxes and unsupported inputs follow the no-arbitrary-conversion policy of [`parseFinite`](#parsefinitevalue-defaultvalue).
 
 ## Number parts
 
@@ -602,7 +602,7 @@ Primitive number inputs are checked as already-represented numeric values, so `p
 
 Returns the parsed finite number rounded down to an integer.
 
-Uses the legacy `parse` conversion policy. Negative fractions round toward negative infinity, not toward zero. Signed zero is preserved. Parsing stops at the first recognised token; a non-finite token causes failure rather than a search for a later number.
+Uses the legacy [`parse`](#parsevalue-defaultvalue) conversion policy. Negative fractions round toward negative infinity, not toward zero. Signed zero is preserved. Parsing stops at the first recognised token; a non-finite token causes failure rather than a search for a later number.
 
 **Parameters**
 
@@ -637,7 +637,7 @@ Object.is(getInteger(-0), -0);         // => true
 
 **Notes**
 
-Obtain a number using `parse`, require it to be finite, and return `Math.floor(number)`. **Flooring is intentional; this is not truncation.** Signed zero is preserved. Non-finite and missing values return the exact fallback.
+Obtain a number using [`parse`](#parsevalue-defaultvalue), require it to be finite, and return `Math.floor(number)`. **Flooring is intentional; this is not truncation.** Signed zero is preserved. Non-finite and missing values return the exact fallback.
 
 See [legacy parsing inputs](#legacy-parsing-inputs-fallback-values-and-errors) for conversion hooks and fallback rules.
 
@@ -647,7 +647,7 @@ See [legacy parsing inputs](#legacy-parsing-inputs-fallback-values-and-errors) f
 
 Returns the nonnegative fractional digits of a finite number's shortest decimal representation.
 
-Obtains its input through `parse`. This is not the binary remainder and cannot recover decimal digits lost during numeric conversion.
+Obtains its input through [`parse`](#parsevalue-defaultvalue). This is not the binary remainder and cannot recover decimal digits lost during numeric conversion.
 
 **Parameters**
 
@@ -682,13 +682,13 @@ getFraction(12.345) !== Math.abs(12.345 % 1);  // => true
 
 **Notes**
 
-Obtain a finite number using `parse`, then return the **nonnegative fractional digits of its shortest decimal representation**. This preserves the original intended behavior, such as `12.345` producing exactly the number literal `0.345`, without subtraction artifacts. It is not a signed binary remainder and not arbitrary-precision arithmetic.
+Obtain a finite number using [`parse`](#parsevalue-defaultvalue), then return the **nonnegative fractional digits of its shortest decimal representation**. This preserves the original intended behavior, such as `12.345` producing exactly the number literal `0.345`, without subtraction artifacts. It is not a signed binary remainder and not arbitrary-precision arithmetic.
 
 The result is in `[0, 1)`. Integer inputs and both signed zeros produce positive zero. Values with magnitude below one return their absolute value, including subnormals and scientific notation. Non-finite or missing values return the exact fallback.
 
 This contract can matter near a representational boundary: `getFraction(1 + Number.EPSILON)` is `2e-16`, the fractional digits of `1.0000000000000002`, rather than the exact binary subtraction remainder. Input text is first converted to a JavaScript number; decimal digits lost during that conversion cannot be recovered. These functions are not suitable as a replacement for decimal-money arithmetic.
 
-`getInteger` and `getFraction` are **not complementary parts for negative values**: `getInteger(-1.25)` is `-2` and `getFraction(-1.25)` is `0.25`.
+[`getInteger`](#getintegervalue-defaultvalue) and [`getFraction`](#getfractionvalue-defaultvalue) are **not complementary parts for negative values**: `getInteger(-1.25)` is `-2` and `getFraction(-1.25)` is `0.25`.
 
 See [legacy parsing inputs](#legacy-parsing-inputs-fallback-values-and-errors) for conversion hooks and fallback rules.
 
@@ -759,7 +759,7 @@ Genuine number boxes are accepted. Unsupported checked values, `NaN` and infinit
 | `value` | `unknown` | — | The value to inspect. |
 | `min` | `number \| Number` | — | The finite lower bound. |
 | `max` | `number \| Number` | — | The finite upper bound; must be at least `min`. |
-| `options?` | `RangeOptions` | `undefined` | Own `includeMin` and `includeMax` flags; each defaults to `true`. |
+| `options?` | [`RangeOptions`](#isinrangevalue-min-max-options) | `undefined` | Own `includeMin` and `includeMax` flags; each defaults to `true`. |
 
 <!-- prettier-ignore -->
 | Option | Type | Default | Description |
@@ -793,7 +793,7 @@ isInRange('invalid', 10, 0);                   // => throws RangeError
 
 **Notes**
 
-Check a number or genuine numeric box against finite, ordered bounds. Unsupported checked values, `NaN`, and infinities return `false`, without coercion. Bounds follow `clamp`'s validation and error rules.
+Check a number or genuine numeric box against finite, ordered bounds. Unsupported checked values, `NaN`, and infinities return `false`, without coercion. Bounds follow [`clamp`](#clampvalue-min-max)'s validation and error rules.
 
 `includeMin` and `includeMax` both default to `true`. Both options must be primitive booleans. Equal bounds match the bound only when both endpoints are included.
 
@@ -814,7 +814,7 @@ Genuine number boxes are accepted without conversion hooks. Unsupported values r
 | --- | --- | --- | --- |
 | `a` | `unknown` | — | The first value. |
 | `b` | `unknown` | — | The second value. |
-| `options?` | `CloseOptions` | `undefined` | Own `absoluteTolerance` and `relativeTolerance`; defaults are `0` and `1e-12`. |
+| `options?` | [`CloseOptions`](#isclosea-b-options) | `undefined` | Own `absoluteTolerance` and `relativeTolerance`; defaults are `0` and `1e-12`. |
 
 <!-- prettier-ignore -->
 | Option | Type | Default | Description |
@@ -959,9 +959,9 @@ ceil(Number.MAX_VALUE, -308);  // => Infinity
 
 **Notes**
 
-Directed decimal rounding: `ceil` goes toward positive infinity and `floor` toward negative infinity. Both share `round`'s shortest-decimal representation policy, primitive precision range **[-308, 324]**, intrinsic number-box handling and error policy. They do not use naive multiplication/division by a binary power of ten.
+Directed decimal rounding: [`ceil`](#ceilvalue-decimalplaces) goes toward positive infinity and [`floor`](#floorvalue-decimalplaces) toward negative infinity. Both share [`round`](#roundvalue-decimalplaces)'s shortest-decimal representation policy, primitive precision range **[-308, 324]**, intrinsic number-box handling and error policy. They do not use naive multiplication/division by a binary power of ten.
 
-Numeric `NaN`, infinities and signed zero pass through after validating precision. Negative values rounded to zero produce `-0`; output overflow yields signed infinity. The output is the nearest representable Number to the selected decimal result, not an exact decimal storage type. `floor` is not an alias for `getInteger`: the latter extracts/parses input before integer flooring and supports a fallback.
+Numeric `NaN`, infinities and signed zero pass through after validating precision. Negative values rounded to zero produce `-0`; output overflow yields signed infinity. The output is the nearest representable Number to the selected decimal result, not an exact decimal storage type. [`floor`](#floorvalue-decimalplaces) is not an alias for [`getInteger`](#getintegervalue-defaultvalue): the latter extracts/parses input before integer flooring and supports a fallback.
 
 ---
 
@@ -1002,9 +1002,9 @@ floor('12.5');                   // => throws TypeError
 
 **Notes**
 
-Directed decimal rounding: `ceil` goes toward positive infinity and `floor` toward negative infinity. Both share `round`'s shortest-decimal representation policy, primitive precision range **[-308, 324]**, intrinsic number-box handling and error policy. They do not use naive multiplication/division by a binary power of ten.
+Directed decimal rounding: [`ceil`](#ceilvalue-decimalplaces) goes toward positive infinity and [`floor`](#floorvalue-decimalplaces) toward negative infinity. Both share [`round`](#roundvalue-decimalplaces)'s shortest-decimal representation policy, primitive precision range **[-308, 324]**, intrinsic number-box handling and error policy. They do not use naive multiplication/division by a binary power of ten.
 
-Numeric `NaN`, infinities and signed zero pass through after validating precision. Negative values rounded to zero produce `-0`; output overflow yields signed infinity. The output is the nearest representable Number to the selected decimal result, not an exact decimal storage type. `floor` is not an alias for `getInteger`: the latter extracts/parses input before integer flooring and supports a fallback.
+Numeric `NaN`, infinities and signed zero pass through after validating precision. Negative values rounded to zero produce `-0`; output overflow yields signed infinity. The output is the nearest representable Number to the selected decimal result, not an exact decimal storage type. [`floor`](#floorvalue-decimalplaces) is not an alias for [`getInteger`](#getintegervalue-defaultvalue): the latter extracts/parses input before integer flooring and supports a fallback.
 
 ---
 
@@ -1051,7 +1051,7 @@ roundTo(1, '0.1');                             // => throws TypeError
 
 **Notes**
 
-Round to the nearest **zero-origin multiple** of a mandatory, finite, strictly positive step. Both operands use their shortest decimal representations. Half ties go toward positive infinity, just as in `round`. Decimal alignment uses bounded native BigInt intermediates when available and exact decimal-string arithmetic on older hosts, so large/small ratios do not overflow or underflow before rounding. The public API accepts numbers/genuine number boxes, not BigInt or strings.
+Round to the nearest **zero-origin multiple** of a mandatory, finite, strictly positive step. Both operands use their shortest decimal representations. Half ties go toward positive infinity, just as in [`round`](#roundvalue-decimalplaces). Decimal alignment uses bounded native BigInt intermediates when available and exact decimal-string arithmetic on older hosts, so large/small ratios do not overflow or underflow before rounding. The public API accepts numbers/genuine number boxes, not BigInt or strings.
 
 The step is validated even for non-finite values. Invalid operand types throw `TypeError`; zero, negative, or non-finite steps throw `RangeError`. Numeric `NaN`, infinities and signed zero pass through. Negative zero results retain their sign; an unrepresentably large rounded value becomes signed infinity.
 
@@ -1233,14 +1233,14 @@ These exports equal their corresponding native `Number` constants. They are conv
 <!-- prettier-ignore -->
 | Constant | Meaning |
 | --- | --- |
-| `EPSILON` | The difference between 1 and the next representable number above 1; not a universal comparison tolerance. |
-| `MAX_SAFE_INTEGER` | Largest safe integer, 9007199254740991. |
-| `MIN_SAFE_INTEGER` | Smallest safe integer, -9007199254740991. |
-| `MAX_VALUE` | Largest finite positive number. |
-| `MIN_VALUE` | Smallest positive subnormal number, **not** the most negative number. |
-| `NEGATIVE_INFINITY` | Negative infinity. |
-| `POSITIVE_INFINITY` | Positive infinity. |
-| `NaN` | The primitive not-a-number value. |
+| [`EPSILON`](#epsilon) | The difference between 1 and the next representable number above 1; not a universal comparison tolerance. |
+| [`MAX_SAFE_INTEGER`](#max_safe_integer) | Largest safe integer, 9007199254740991. |
+| [`MIN_SAFE_INTEGER`](#min_safe_integer) | Smallest safe integer, -9007199254740991. |
+| [`MAX_VALUE`](#max_value) | Largest finite positive number. |
+| [`MIN_VALUE`](#min_value) | Smallest positive subnormal number, **not** the most negative number. |
+| [`NEGATIVE_INFINITY`](#negative_infinity) | Negative infinity. |
+| [`POSITIVE_INFINITY`](#positive_infinity) | Positive infinity. |
+| [`NaN`](#nan) | The primitive not-a-number value. |
 
 <!-- prettier-ignore -->
 ```javascript
@@ -1260,22 +1260,24 @@ Number.isNaN(Numbers.NaN);     // => true
 
 ### Shared predicate rules
 
-Predicates accept primitive numbers and genuine `Number` objects, including cross-realm boxes and subclasses. **`isNaN` is deliberately primitive-only**, preserving the original API contract.
+Predicates accept primitive numbers and genuine `Number` objects, including cross-realm boxes and subclasses. **[`isNaN`](#isnanvalue) is deliberately primitive-only**, preserving the original API contract.
 The predicate declarations intentionally return `boolean` instead of TypeScript type predicates. For example, `isNaN(value) === false` does **not** prove that `value` is not a number—ordinary numbers also return `false`—so a `value is number` declaration would unsafely narrow the false branch.
 
-Numeric strings, booleans, `null`, `undefined`, bigints, symbols, arrays, unrelated objects, fake boxes, and proxies return `false`. Checks on numeric values do not access user conversion methods, getters, `Symbol.toStringTag`, or proxy traps. Explicit configuration for `isInRange` and `isClose` is validated separately and can invoke configuration accessors; its errors propagate. A proxy around a `Number` object is not itself a genuine number box.
+Numeric strings, booleans, `null`, `undefined`, bigints, symbols, arrays, unrelated objects, fake boxes, and proxies return `false`. Checks on numeric values do not access user conversion methods, getters, `Symbol.toStringTag`, or proxy traps. Explicit configuration for [`isInRange`](#isinrangevalue-min-max-options) and [`isClose`](#isclosea-b-options) is validated separately and can invoke configuration accessors; its errors propagate. A proxy around a `Number` object is not itself a genuine number box.
 
 For genuine boxes, the intrinsic numeric value is used; overridden `valueOf`, `toString`, and `Symbol.toPrimitive` do not change the answer. Predicates are ordinary boolean functions, **not TypeScript type guards**: a successful result may correspond to a boxed number rather than a primitive.
 
 ### Legacy parsing inputs, fallback values, and errors
 
-This section applies to `parse`, its `extractNumber` alias, `parseStrict`, and the parsing stage of `getInteger`/`getFraction`. `parseFinite` and `parseSafeInteger` deliberately reject arbitrary-object conversion.
+This section applies to [`parse`](#parsevalue-defaultvalue), its [`extractNumber`](#parsevalue-defaultvalue) alias, [`parseStrict`](#parsestrictvalue-defaultvalue), and the parsing stage of [`getInteger`](#getintegervalue-defaultvalue)/[`getFraction`](#getfractionvalue-defaultvalue). [`parseFinite`](#parsefinitevalue-defaultvalue) and [`parseSafeInteger`](#parsesafeintegervalue-defaultvalue) deliberately reject arbitrary-object conversion.
 
 Primitive numbers pass through unchanged, including signed zero, `NaN`, and infinities. Genuine number/string boxes are intrinsically unwrapped. Primitive and boxed bigints are rejected rather than silently converted. Primitive booleans, symbols, `null`, and `undefined` are also unsupported.
 
 BigInt box detection does not depend on the global `BigInt` constructor. Its syntax is isolated in an optional CommonJS module, which older Node runtimes skip. Browser bundlers must target BigInt-literal support (ES2020 or later), since bundling can place that syntax in the main script.
 
-Other objects and functions may supply a callable `toString`. The getter is read once and the method is invoked once with its original receiver. Only a primitive string or number returned by that method is accepted. Results are **not recursively converted**. `valueOf` and `Symbol.toPrimitive` are not fallback conversion paths. This preserves explicit object-to-string support without cyclic conversion or untrusted `.call` usage.
+Detection uses an available own data method on `BigInt.prototype`: `valueOf`, `toString`, or `toLocaleString`. Missing methods and replacement accessors do not cause inherited Object methods or getters to be used as brand checks. If all three methods are unavailable on a host with BigInt syntax, legacy arbitrary-object conversion throws `TypeError` before reading input hooks because boxed BigInts cannot be distinguished safely. Primitive inputs, intrinsic Number/String boxes, safe parsers and unrelated numeric operations remain available. Hosts without BigInt syntax retain ordinary legacy object conversion.
+
+Other objects and functions, including browser host objects such as `document.all`, may supply a callable `toString`. The getter is read once and the method is invoked once with its original receiver. Only a primitive string or number returned by that method is accepted. Results are **not recursively converted**. `valueOf` and `Symbol.toPrimitive` are not fallback conversion paths. This preserves explicit object-to-string support without cyclic conversion or untrusted `.call` usage.
 
 <!-- prettier-ignore -->
 ```javascript
@@ -1313,11 +1315,13 @@ Number.isNaN(parse('NaN', 99));                  // => true
 parse('1e999', 99);                              // => Infinity
 ```
 
-Built-in arrays and other objects follow the same explicit `toString` rule. For example, `parse([12.5, 7])` extracts `12.5`, while `parseStrict([12.5, 7])` fails. Use `parseFinite` or `parseSafeInteger` for application validation that must not invoke arbitrary conversion hooks.
+Built-in arrays and other objects follow the same explicit `toString` rule. For example, `parse([12.5, 7])` extracts `12.5`, while `parseStrict([12.5, 7])` fails. Use [`parseFinite`](#parsefinitevalue-defaultvalue) or [`parseSafeInteger`](#parsesafeintegervalue-defaultvalue) for application validation that must not invoke arbitrary conversion hooks.
 
 ### Range/comparison options and error policy
 
-Options for `isInRange` and `isClose` must be non-null, non-array objects when supplied. Only supported **own** keys apply. The key list is captured once, then ownership is checked immediately before each value read. Keys removed by an earlier getter, or reported by a proxy without an own descriptor, are ignored rather than read from the prototype. Keys absent from that initial list are not considered until the next call. Unknown remaining own keys (including symbols) throw `TypeError`; inherited properties are ignored. Omitted options, missing keys, or explicit `undefined` use defaults. Configuration objects are not mutated, and each remaining own option value is read once. Still-owned replacements are read live, not frozen into a value snapshot.
+Options for [`isInRange`](#isinrangevalue-min-max-options) and [`isClose`](#isclosea-b-options) must be non-null, non-array objects when supplied. Only supported **own** keys apply. The key list is captured once, then ownership is checked immediately before each value read. Keys removed by an earlier getter, or reported by a proxy without an own descriptor, are ignored rather than read from the prototype. Keys absent from that initial list are not considered until the next call. Unknown remaining own keys (including symbols) throw `TypeError`; inherited properties are ignored. Omitted options, missing keys, or explicit `undefined` use defaults. Configuration objects are not mutated, and each remaining own option value is read once. Still-owned replacements are read live, not frozen into a value snapshot.
+
+Browser host objects such as `document.all` follow the same own-key rules despite their unusual `typeof` result. Ordinary JavaScript functions, arrays and primitive values remain invalid options.
 
 These are deliberate programmer-supplied settings: getters and proxy traps can run while reading configuration, and their errors propagate. In particular, a proxy now observes `ownKeys`, then `getOwnPropertyDescriptor` and (for an existing own property) `get` in key order. A proxy can deliberately virtualise descriptors and values; this is not a sandbox for untrusted configuration code. Configuration is validated even when checked values are invalid or equal. Numeric checked values themselves are never coerced or inspected through user hooks.
 
@@ -1389,7 +1393,7 @@ values.map(value => parseFinite(value, null));         // => [10, null, 30]
 [17, 23].map(value => roundTo(value, 5));              // => [15, 25]
 ```
 
-The same warning applies to `parse`, `extractNumber`, `parseStrict`, `getInteger`, `getFraction`, and `floor`. Functions requiring configured bounds, a step, or a modulus also need a wrapper. The library does not guess whether a call came from an array callback.
+The same warning applies to [`parse`](#parsevalue-defaultvalue), [`extractNumber`](#parsevalue-defaultvalue), [`parseStrict`](#parsestrictvalue-defaultvalue), [`getInteger`](#getintegervalue-defaultvalue), [`getFraction`](#getfractionvalue-defaultvalue), and [`floor`](#floorvalue-decimalplaces). Functions requiring configured bounds, a step, or a modulus also need a wrapper. The library does not guess whether a call came from an array callback.
 
 ### Validate a quantity field
 
@@ -1415,7 +1419,7 @@ readQuantity('1e3');                 // => null
 
 ## TypeScript
 
-Declarations support CommonJS, NodeNext ESM, and bundler module resolution. Named function-subpath imports require Node16, NodeNext or Bundler resolution. Legacy Node resolution supports named root imports and default function imports with the configured interop setting. Generic fallbacks retain their type. A primitive numeric input to `parse`, `extractNumber`, or `parseStrict` always returns a number. **`parseFinite` and `parseSafeInteger` can fail even for a numeric input**, so their result always includes the fallback type (or `undefined` when omitted).
+Declarations support CommonJS, NodeNext ESM, and bundler module resolution. Named function-subpath imports require Node16, NodeNext or Bundler resolution. Legacy Node resolution supports named root imports and default function imports with the configured interop setting. Generic fallbacks retain their type. A primitive numeric input to [`parse`](#parsevalue-defaultvalue), [`extractNumber`](#parsevalue-defaultvalue), or [`parseStrict`](#parsestrictvalue-defaultvalue) always returns a number. **[`parseFinite`](#parsefinitevalue-defaultvalue) and [`parseSafeInteger`](#parsesafeintegervalue-defaultvalue) can fail even for a numeric input**, so their result always includes the fallback type (or `undefined` when omitted).
 
 <!-- prettier-ignore -->
 ```typescript
@@ -1430,7 +1434,7 @@ const options: RangeOptions = { includeMax: false };
 const valid = isInRange(quantity, 1, 100, options); // boolean, not a type guard
 ```
 
-`RangeOptions` and `CloseOptions` are exported types, not runtime constructors. All predicates intentionally return ordinary booleans rather than TypeScript type predicates. For boxed-compatible checks, a successful result may still refer to a `Number` object. `isNaN` is primitive-only, but `value is number` would still be unsound because a false result does not exclude ordinary non-NaN numbers. `clamp` and `round` accept `number | Number` values and return primitive numbers. Type fixtures also run with `exactOptionalPropertyTypes` enabled.
+[`RangeOptions`](#isinrangevalue-min-max-options) and [`CloseOptions`](#isclosea-b-options) are exported types, not runtime constructors. All predicates intentionally return ordinary booleans rather than TypeScript type predicates. For boxed-compatible checks, a successful result may still refer to a `Number` object. [`isNaN`](#isnanvalue) is primitive-only, but `value is number` would still be unsound because a false result does not exclude ordinary non-NaN numbers. [`clamp`](#clampvalue-min-max) and [`round`](#roundvalue-decimalplaces) accept `number | Number` values and return primitive numbers. Type fixtures also run with `exactOptionalPropertyTypes` enabled.
 
 ## Imports and bundle size
 
@@ -1453,11 +1457,11 @@ This is a **bundler optimisation**, not lazy native module loading. Node eagerly
 
 Primitive numeric predicate paths are allocation-free. Genuine boxes use intrinsic unboxing; unsupported objects may take an exception-based internal brand-check path, so object-heavy checks are slower than primitive checks.
 
-The decimal parser uses a forward-only scanner instead of an ambiguous regular expression. Decimal candidates that contain digits are scanned once; failed numeric candidates and special-token probes have bounded work. Scanning is linear in input length, plus native string-to-number conversion. Application-level input limits are still appropriate. Legacy parser conversion hooks and explicit range/comparison option accessors can themselves be expensive or throw; the library does not sandbox them. The safe parsers never invoke arbitrary conversion hooks. `parseSafeInteger` validates its digit string in a single forward pass.
+The decimal parser uses a forward-only scanner instead of an ambiguous regular expression. Decimal candidates that contain digits are scanned once; failed numeric candidates and special-token probes have bounded work. Scanning is linear in input length, plus native string-to-number conversion. Application-level input limits are still appropriate. Legacy parser conversion hooks and explicit range/comparison option accessors can themselves be expensive or throw; the library does not sandbox them. The safe parsers never invoke arbitrary conversion hooks. [`parseSafeInteger`](#parsesafeintegervalue-defaultvalue) validates its digit string in a single forward pass.
 
-Rounding examines only the bounded shortest decimal representation of a Number; precision cannot trigger unbounded allocations. The ordinary primitive/default-option paths for `clamp`, `isInRange`, and `isClose` do not allocate option objects. Supplied options are read once in their own-key order and validated without mutation.
+Rounding examines only the bounded shortest decimal representation of a Number; precision cannot trigger unbounded allocations. The ordinary primitive/default-option paths for [`clamp`](#clampvalue-min-max), [`isInRange`](#isinrangevalue-min-max-options), and [`isClose`](#isclosea-b-options) do not allocate option objects. Supplied options are read once in their own-key order and validated without mutation.
 
-Step rounding retains at most one validated primitive grid (never an input object), and modulo uses one private 8-byte scratch buffer. Neither optimisation changes subsequent results or skips validation. No unbounded caches, random state, external requests, runtime dependencies, or global registrations are used. ESM and CommonJS share the same implementation; no claim is made that a CommonJS aggregate is automatically fully tree-shaken by every bundler. Individual-function paths are provided for targeted imports.
+[`roundTo`](#roundtovalue-step) retains at most one validated primitive grid (never an input object), and [`modulo`](#modulovalue-modulus) uses one private 8-byte scratch buffer. Neither optimisation changes subsequent results or skips validation. No unbounded caches, random state, external requests, runtime dependencies, or global registrations are used. ESM and CommonJS share the same implementation; no claim is made that a CommonJS aggregate is automatically fully tree-shaken by every bundler. Individual-function paths are provided for targeted imports.
 
 ### Performance comparison
 

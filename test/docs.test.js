@@ -59,6 +59,29 @@ test('current README, reference and JSDoc examples verify displayed results', ()
   assert.ok(result.examples > 0 && result.assertions > 0);
 });
 test('current TypeScript examples compile under both optional-property modes', () => examples.checkTypes());
+
+test('documentation type checks clean up equivalent temporary-directory paths', () => {
+  const os = require('node:os');
+  const { spawnSync } = require('node:child_process');
+  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'go-numbers-doc-cleanup-'));
+  const alias = temporary.replace(/\\/g, '/') + '/';
+
+  try {
+    const result = spawnSync(process.execPath, ['-e', 'require("./scripts/test-examples").checkTypes()'], {
+      cwd: root,
+      env: { ...process.env, TEMP: alias, TMP: alias, TMPDIR: alias },
+      encoding: 'utf8',
+      timeout: 30000
+    });
+
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stderr);
+    const remaining = fs.readdirSync(temporary).filter((name) => name.startsWith('go-numbers-doc-types-'));
+    assert.deepEqual(remaining, [], 'type-checking files must be cleaned up');
+  } finally {
+    fs.rmSync(temporary, { recursive: true, force: true });
+  }
+});
 test('example checks preserve negative zero, NaN, primitive types and expected exceptions', () => {
   examples.runExample({ name: 'boundaries', language: 'javascript', code: '(-0); // => -0\nNaN; // => NaN\n' });
   assert.throws(() => examples.runExample({ name: 'wrong zero', language: 'javascript', code: '0; // => -0' }));
@@ -113,7 +136,10 @@ test('consumer docs route contributors to the canonical guide without obsolete p
     /https?:\/\/[^)\s]+\/(?:blob\/[^/]+\/)?docs\/(?:project-validation|performance|test-coverage)\.md/;
   assert.doesNotMatch(outputs['README.md'], remoteSourceOnly);
   assert.doesNotMatch(outputs['docs/API.md'], remoteSourceOnly);
-  assert.match(outputs['README.md'], /https:\/\/github\.com\/koyote130708\/go-numbers\/blob\/master\/CONTRIBUTING\.md/);
+  assert.match(
+    outputs['README.md'],
+    /https:\/\/github\.com\/fishgoldworks\/go-numbers\/blob\/master\/CONTRIBUTING\.md/
+  );
   assert.match(outputs['README.md'], /source checkout[\s\S]{0,120}`docs\/test-coverage\.md`/i);
   assert.match(outputs['docs/API.md'], /source checkout[\s\S]{0,120}`docs\/performance\.md`/i);
 });

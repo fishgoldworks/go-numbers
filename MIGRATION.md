@@ -24,25 +24,23 @@ import Numbers from 'go-numbers';
 
 The old manifest's singular `engine` field did not establish tested Node 0.10
 support. Modern browser script usage requires ES2020 syntax; use the standalone
-bundles in the [README](README.md#browser), or a CommonJS-aware bundler.
+bundles in the [browser installation instructions](README.md#browser), or a CommonJS-aware bundler.
 
 `go-numbers/src/Numbers` and its `.js` form return the API object. Use documented
-function imports such as `go-numbers/isOdd`; private helper paths are unsupported.
-`src/parseInt` is retained for local draft consumers as an alias of `parse`, not
+function imports such as `go-numbers/isOdd` for [`isOdd`](docs/API.md#isoddvalue). Private helper paths are unsupported.
+`src/parseInt` is retained for local draft consumers as an alias of [`parse`](docs/API.md#parsevalue-defaultvalue), not
 an integer-truncation function. No root `parseInt` export is provided.
 
 ### Review changed inputs and results
 
-| Area                        | Current contract and upgrade action                                                                                                                                                                                                                   |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Predicates                  | Strings, symbols and unrelated objects are rejected without conversion hooks. Genuine Number boxes, including foreign-realm boxes, use their intrinsic values. `isNaN` accepts only primitive NaN. Convert application text explicitly with a parser. |
-| Legacy parsers              | `parse` extracts a numeric token; `parseStrict` requires the complete string and does not trim. Both support e/E exponents and case-insensitive Infinity/NaN. Special tokens need ASCII-word boundaries; signed NaN is rejected by strict parsing.    |
-| Object conversion           | Legacy parsers invoke a supplied `toString` once and preserve its errors. Genuine Number/String boxes bypass overrides. Primitive and boxed bigints are rejected; returned objects are not recursively converted.                                     |
-| Fallbacks                   | Failed parsing returns the exact supplied fallback, including false, zero or null. `getInteger` and `getFraction` use it for NaN, infinities and overflow as well as missing numbers.                                                                 |
-| Integer/fraction extraction | `getInteger` floors negative inputs. `getFraction` returns nonnegative fractional digits from the Number's shortest decimal representation, including scientific notation; it is not binary remainder arithmetic.                                     |
-| Random functions            | The unfinished source's `random` and `randomInt` are absent. Move random generation to the application's chosen random-number implementation.                                                                                                         |
+- **Predicates.** Strings, symbols and unrelated objects are rejected without conversion hooks. Genuine `Number` boxes, including foreign-realm boxes, use their intrinsic values. [`isNaN`](docs/API.md#isnanvalue) accepts only primitive `NaN`. Convert application text explicitly with a parser.
+- **Legacy parsers.** [`parse`](docs/API.md#parsevalue-defaultvalue) extracts a numeric token; [`parseStrict`](docs/API.md#parsestrictvalue-defaultvalue) requires the complete string and does not trim. Both support `e`/`E` exponents and case-insensitive `Infinity`/`NaN`. Special tokens need ASCII-word boundaries; signed `NaN` is rejected by strict parsing.
+- **Object conversion.** Legacy parsers invoke a supplied `toString` once and preserve its errors. Genuine `Number`/`String` boxes bypass overrides. Primitive and boxed bigints are rejected; returned objects are not recursively converted.
+- **Fallbacks.** Failed parsing returns the exact supplied fallback, including `false`, `0` or `null`. [`getInteger`](docs/API.md#getintegervalue-defaultvalue) and [`getFraction`](docs/API.md#getfractionvalue-defaultvalue) use it for `NaN`, infinities and overflow as well as missing numbers.
+- **Integer/fraction extraction.** [`getInteger`](docs/API.md#getintegervalue-defaultvalue) floors negative inputs. [`getFraction`](docs/API.md#getfractionvalue-defaultvalue) returns nonnegative fractional digits from the Number's shortest decimal representation, including scientific notation; it is not binary remainder arithmetic.
+- **Random functions.** The unfinished source's `random` and `randomInt` are absent. Move random generation to the application's chosen random-number implementation.
 
-For validation of an entire field, prefer `parseFinite` or `parseSafeInteger`.
+For validation of an entire field, prefer [`parseFinite`](docs/API.md#parsefinitevalue-defaultvalue) or [`parseSafeInteger`](docs/API.md#parsesafeintegervalue-defaultvalue).
 They reject unrelated objects without conversion hooks. Trim text at the
 application boundary when whitespace is permitted. See the [API reference](docs/API.md)
 for exact input, error and rounding contracts.
@@ -52,7 +50,8 @@ for exact input, error and rounding contracts.
 The new library-owned code is distributed under the [MIT licence](LICENSE.md).
 This does not replace the notices in previously published copies.
 
-Declarations are included for CommonJS, native ESM and bundler consumers and are
-verified with TypeScript 5.8.3. No older compiler minimum is claimed. CommonJS
-default-import compilation requires `esModuleInterop`; native ESM can use the
-default import directly.
+Consumer declarations support TypeScript 3.3 or later. The compatibility suite
+checks TypeScript 3.3.4000 and the pinned contributor compiler, TypeScript 5.8.3.
+Node16/NodeNext resolution requires TypeScript 4.7 or later, and Bundler resolution
+requires 5.0 or later. CommonJS default-import compilation requires
+`esModuleInterop`; native ESM can use the default import directly.

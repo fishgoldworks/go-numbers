@@ -2,6 +2,7 @@
 
 const unwrapNumber = require('./unwrapNumber');
 const stringValueOf = Function.prototype.call.bind(String.prototype.valueOf);
+const toObject = Object;
 let bigintBrand;
 try {
   bigintBrand = require('./bigintBrand');
@@ -20,7 +21,8 @@ const apply = Reflect.apply;
  */
 function toParseInput(value) {
   if (typeof value === 'string' || typeof value === 'number') return value;
-  if (value === null || (typeof value !== 'object' && typeof value !== 'function')) {
+  // Include host objects such as document.all despite their unusual typeof.
+  if (value === null || toObject(value) !== value) {
     return undefined;
   }
 
@@ -31,6 +33,11 @@ function toParseInput(value) {
     return stringValueOf(value);
   } catch (error) {
     // Not a genuine String box. No user code was invoked.
+  }
+  if (bigintBrand === null) {
+    throw new TypeError(
+      'Legacy object conversion requires a BigInt prototype valueOf, toString or toLocaleString method.'
+    );
   }
   if (bigintBrand)
     try {

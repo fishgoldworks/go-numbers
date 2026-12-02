@@ -338,6 +338,8 @@ test('benchmark comparator rejects result differences hidden by its timed-loop s
       path.join(__dirname, '../scripts/benchmark-compare.js'),
       path.join(folder, 'scripts/benchmark-compare.js')
     );
+    fs.mkdirSync(path.join(folder, 'scripts/lib'));
+    fs.copyFileSync(path.join(__dirname, '../scripts/lib/load-api.js'), path.join(folder, 'scripts/lib/load-api.js'));
     fs.writeFileSync(
       path.join(folder, 'benchmarks/comparison-cases.js'),
       "'use strict'; module.exports = (n) => [['fractional result', 1000, () => n.value()]];\n"
@@ -370,6 +372,8 @@ test('benchmark comparator accepts identical undefined results outside timed loo
       path.join(__dirname, '../scripts/benchmark-compare.js'),
       path.join(folder, 'scripts/benchmark-compare.js')
     );
+    fs.mkdirSync(path.join(folder, 'scripts/lib'));
+    fs.copyFileSync(path.join(__dirname, '../scripts/lib/load-api.js'), path.join(folder, 'scripts/lib/load-api.js'));
     fs.writeFileSync(
       path.join(folder, 'benchmarks/comparison-cases.js'),
       "'use strict'; module.exports = (n) => [['rejection result', 100, () => n.value()]];\n"

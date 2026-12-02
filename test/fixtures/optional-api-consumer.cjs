@@ -53,6 +53,23 @@ const fallback = Object.freeze({ missing: true });
 function removeCapabilities() {
   if (profile === 'no-bigint-value-of') nativeBigInt.prototype.valueOf = undefined;
   if (profile === 'inherited-bigint-value-of') delete nativeBigInt.prototype.valueOf;
+  if (profile === 'no-bigint-converters') {
+    nativeBigInt.prototype.valueOf = undefined;
+    nativeBigInt.prototype.toString = undefined;
+    global.BigInt = undefined;
+  }
+  if (profile === 'inherited-bigint-converters') {
+    delete nativeBigInt.prototype.valueOf;
+    delete nativeBigInt.prototype.toString;
+  }
+  if (profile === 'bigint-converter-accessors') {
+    for (const name of ['valueOf', 'toString']) {
+      Object.defineProperty(nativeBigInt.prototype, name, { get: forbidden });
+    }
+  }
+  if (profile === 'no-bigint-brand') {
+    for (const name of ['valueOf', 'toString', 'toLocaleString']) delete nativeBigInt.prototype[name];
+  }
   if (['no-bigint', 'no-bigint-null', 'combined', 'after-import'].includes(profile)) {
     global.BigInt = profile === 'no-bigint-null' ? null : undefined;
   }
@@ -193,6 +210,20 @@ async function load() {
   for (const value of [...retainedBigInts, fakeNumber, trapped, revocable.proxy]) {
     assert.equal(numbers.isFinite(value), false);
     assert.equal(numbers.isInteger(value), false);
+  }
+  if (profile === 'no-bigint-brand') {
+    // Other operations and intrinsic Number/String unboxing passed above.
+    // Without any brand intrinsic, arbitrary legacy object conversion must
+    // fail explicitly rather than coercing a possible boxed BigInt.
+    for (const method of ['parse', 'parseStrict', 'extractNumber', 'getInteger', 'getFraction']) {
+      for (const value of [...retainedBigInts, ownTagObject, taggedObject, trapped]) {
+        assert.throws(() => numbers[method](value, fallback), TypeError);
+      }
+      assert.equal(numbers[method](null, fallback), fallback);
+    }
+    assert.equal(calls, 0, 'unsupported conversion must not access hooks or tags');
+    console.log(JSON.stringify({ result: 'PASS', mode, profile, callables: 27 }));
+    return;
   }
   for (const method of ['parse', 'parseStrict', 'extractNumber', 'getInteger', 'getFraction']) {
     for (const primitive of [undefined, null, true, tag, nativeBigInt(12)]) {

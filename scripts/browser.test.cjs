@@ -81,6 +81,73 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
             }
           });
       for (const filename of filenames)
+        for (const profile of ['undefined', 'deleted', 'accessors', 'unavailable'])
+          await t.test(filename + ': BigInt brand methods ' + profile, async () => {
+            const page = await browser.newPage();
+            try {
+              const errors = [];
+              page.on('pageerror', (error) => errors.push(error.message));
+              await isolate(page, errors);
+              await page.addInitScript((state) => {
+                const box = Object(9007199254740993n);
+                const fail = () => {
+                  throw new Error('BigInt conversion hook or tag was read');
+                };
+                Object.defineProperties(box, {
+                  toString: { get: fail },
+                  [Symbol.toStringTag]: { get: fail }
+                });
+                globalThis.retainedBigIntBox = box;
+                for (const key of ['valueOf', 'toString']) {
+                  if (state === 'deleted' || state === 'unavailable') delete BigInt.prototype[key];
+                  else if (state === 'accessors') Object.defineProperty(BigInt.prototype, key, { get: fail });
+                  else BigInt.prototype[key] = undefined;
+                }
+                if (state === 'unavailable') delete BigInt.prototype.toLocaleString;
+              }, profile);
+              await page.goto(address);
+              await page.addScriptTag({ url: address + '/dist/' + filename });
+              if (profile !== 'unavailable') {
+                assert.equal(await page.evaluate('(' + contract.toString() + ')(goNumbers, document)'), true);
+                assert.equal(
+                  await page.evaluate(() => globalThis.goNumbers.parse(globalThis.retainedBigIntBox, 'missing')),
+                  'missing'
+                );
+              } else {
+                assert.deepEqual(
+                  await page.evaluate(() => {
+                    const api = globalThis.goNumbers;
+                    let failures = 0;
+                    for (const name of ['parse', 'parseStrict', 'extractNumber', 'getInteger', 'getFraction']) {
+                      for (const value of [globalThis.retainedBigIntBox, { toString: () => '12.5' }]) {
+                        try {
+                          api[name](value);
+                        } catch (error) {
+                          if (error instanceof TypeError) failures++;
+                          else throw error;
+                        }
+                      }
+                    }
+                    return [
+                      failures,
+                      api.parseStrict(new Number(12.5)),
+                      api.parseFinite('12.5'),
+                      api.parseSafeInteger('12'),
+                      api.isInRange(1, 0, 2),
+                      api.isClose(1, 1),
+                      api.roundTo(0.15, 0.1),
+                      api.modulo(-1, 5)
+                    ];
+                  }),
+                  [10, 12.5, 12.5, 12, true, true, 0.2, 4]
+                );
+              }
+              assert.deepEqual(errors, []);
+            } finally {
+              await page.close();
+            }
+          });
+      for (const filename of filenames)
         await t.test('README example: ' + filename, async () => {
           const page = await browser.newPage();
           try {

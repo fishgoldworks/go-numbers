@@ -1,6 +1,7 @@
 'use strict';
 
 const hasOwn = Function.prototype.call.bind(Object.prototype.hasOwnProperty);
+const toObject = Object;
 
 /**
  * Read two supported own options, once each in ownKeys order. Keep primitive
@@ -9,7 +10,9 @@ const hasOwn = Function.prototype.call.bind(Object.prototype.hasOwnProperty);
  * Unknown remaining own keys and explicit configuration errors are rejected.
  */
 function readOptions(options, firstKey, secondKey, firstDefault, secondDefault) {
-  if (options === null || typeof options !== 'object' || Array.isArray(options)) {
+  // Object preserves object identity, including document.all whose typeof is
+  // 'undefined'. Boxing a primitive never calls its conversion hooks.
+  if (options === null || typeof options === 'function' || toObject(options) !== options || Array.isArray(options)) {
     throw new TypeError('options must be a non-null, non-array object.');
   }
   const result = [firstDefault, secondDefault];

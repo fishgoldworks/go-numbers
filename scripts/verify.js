@@ -1,11 +1,29 @@
 'use strict';
 const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
 const path = require('node:path');
-const { candidate, digest } = require('./package-consumer');
+const { candidate, digest, withPackedPackage } = require('./package-consumer');
+const { replaceDirectory } = require('./build');
 const { root } = require('./package-layout');
 const tarball = candidate();
 const sha256 = digest(tarball);
 process.env.GO_NUMBERS_TARBALL = tarball;
+// Source/example/artifact checks use package/. Prepare it from the exact archive
+// so a supplied candidate works without an earlier build or stale generated data.
+withPackedPackage(({ directory }) => {
+  const staged = fs.mkdtempSync(path.join(root, '.go-numbers-build-'));
+  try {
+    fs.cpSync(path.join(directory, 'node_modules/go-numbers'), staged, { recursive: true });
+    const cleanup = replaceDirectory(staged, path.join(root, 'package'));
+    if (cleanup) {
+      throw new Error('Candidate prepared but previous package backup remains at ' + cleanup.previous, {
+        cause: cleanup.error
+      });
+    }
+  } finally {
+    fs.rmSync(staged, { recursive: true, force: true });
+  }
+}, tarball);
 const npmCli = process.env.npm_execpath || path.join(path.dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
 const commands = [
   'lint',

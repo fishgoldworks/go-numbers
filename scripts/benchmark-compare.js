@@ -10,6 +10,7 @@ const { performance } = require('node:perf_hooks');
 const os = require('node:os');
 const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
+const loadApi = require('./lib/load-api');
 const argv = process.argv.slice(2);
 function argument(name, fallback) {
   const i = argv.indexOf(name);
@@ -35,7 +36,7 @@ function resultToken(value) {
 
 if (argv[0] === '--verify-worker') {
   const root = path.resolve(argv[1]);
-  const n = require(root);
+  const n = loadApi(root);
   const cases = require('../benchmarks/comparison-cases')(n);
   const results = [];
   for (const [name, iterations, callback] of cases) {
@@ -46,7 +47,7 @@ if (argv[0] === '--verify-worker') {
   console.log(JSON.stringify({ version: require(path.join(root, 'package.json')).version, results }));
 } else if (argv[0] === '--worker') {
   const root = path.resolve(argv[1]);
-  const n = require(root);
+  const n = loadApi(root);
   const cases = require('../benchmarks/comparison-cases')(n);
   let sink = 0;
   function consume(value) {

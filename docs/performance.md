@@ -18,15 +18,16 @@ Representative invocation results from the seven-pair standard comparison:
 
 | Workload | C011 ns/op | A12 ns/op | Before / after |
 | --- | ---: | ---: | ---: |
-| round / varied at precision 2 | 197.5 | 181.1 | 1.09x |
-| round / mixed precision | 143.9 | 128.3 | 1.12x |
-| ceil / precision 2 | 233.7 | 179.8 | 1.30x |
-| floor / precision 2 | 232.8 | 182.4 | 1.28x |
-| roundTo / extreme BigInt fallback | 11302.5 | 11602.9 | 0.97x |
-| isClose / defaults (control) | 8.7 | 9.3 | 0.94x |
-| parseFinite / reject long (control) | 47119.5 | 47105.5 | 1.00x |
+| [`round`](API.md#roundvalue-decimalplaces) / varied at precision 2 | 197.5 | 181.1 | 1.09x |
+| [`round`](API.md#roundvalue-decimalplaces) / mixed precision | 143.9 | 128.3 | 1.12x |
+| [`ceil`](API.md#ceilvalue-decimalplaces) / precision 2 | 233.7 | 179.8 | 1.30x |
+| [`floor`](API.md#floorvalue-decimalplaces) / precision 2 | 232.8 | 182.4 | 1.28x |
+| [`roundTo`](API.md#roundtovalue-step) / extreme BigInt fallback | 11302.5 | 11602.9 | 0.97x |
+| [`isClose`](API.md#isclosea-b-options) / defaults (control) | 8.7 | 9.3 | 0.94x |
+| [`parseFinite`](API.md#parsefinitevalue-defaultvalue) / reject long (control) | 47119.5 | 47105.5 | 1.00x |
 
-The directly affected `ceil`/`floor` paths improved consistently. An eleven-pair
+The directly affected [`ceil`](API.md#ceilvalue-decimalplaces) and
+[`floor`](API.md#floorvalue-decimalplaces) paths improved consistently. An eleven-pair
 targeted run measured median speedups of 1.30x for `ceil(..., 2)`, 1.27x for
 `floor(..., 2)`, and 1.08x for ordinary `round(..., 2)`. Untouched controls include
 small wins and small regressions; they are retained as noise/tradeoff evidence rather
@@ -45,7 +46,7 @@ Allocation pressure improved on the affected hot path. Across seven alternating
 from 1171 ms to 936 ms and young-generation Scavenge events fell from 1543 to 1187.
 This is GC-event evidence, not a byte-exact allocation-rate measurement.
 
-Post-GC retained heap did not improve. After a mixed `roundTo`/`modulo` workload
+Post-GC retained heap did not improve. After a mixed [`roundTo`](API.md#roundtovalue-step)/[`modulo`](API.md#modulovalue-modulus) workload
 with 250,000 changing steps, the median delta was 7.8 KiB for C011 and 12.9 KiB for
 A12. The A12 delta remained about 13 KiB when the workload grew to 1,000,000 calls,
 so no unbounded cache growth was observed; the small retained increase is accepted
@@ -86,7 +87,7 @@ deviations are retained in the accompanying evidence archive.
 
 No aggregate score is computed. Unchanged control paths and extreme fallbacks
 are reported, rather than selecting only the favourable cases. Ordinary parser,
-predicate and modulo timings should be regarded as approximately unchanged;
+predicate and [`modulo`](API.md#modulovalue-modulus) timings should be regarded as approximately unchanged;
 small differences can be noise. Garbage collection contributes to the old
 per-call allocation workload's spread; no standalone heap-allocation rate or
 application latency improvement is claimed.
@@ -95,33 +96,33 @@ application latency improvement is claimed.
 
 | Workload | 0.3.0 ns/op | Optimised ns/op | Before / after |
 | --- | ---: | ---: | ---: |
-| isOdd / primitives (control) | 15.9 | 15.3 | 1.04x |
-| isFinite / boxed (control) | 19.4 | 19.0 | 1.02x |
-| parseFinite / varied decimal (control) | 132.4 | 126.6 | 1.05x |
-| parse / embedded (control) | 204.1 | 200.4 | 1.02x |
-| parseSafeInteger / digits (control) | 21.7 | 22.4 | 0.97x |
-| getFraction / varied (control) | 83.6 | 82.5 | 1.01x |
-| clamp / bounds (control) | 7.2 | 7.1 | 1.01x |
-| round / zero precision | 223.7 | 14.5 | 15.46x |
-| round / integer at precision 2 | 63.1 | 10.8 | 5.87x |
-| round / varied at precision 2 | 252.0 | 181.9 | 1.39x |
-| round / mixed precision | 218.8 | 130.4 | 1.68x |
-| ceil / precision 2 | 275.7 | 222.1 | 1.24x |
-| floor / precision 2 | 290.9 | 214.5 | 1.36x |
-| roundTo / repeated 0.1 step | 732.2 | 187.0 | 3.92x |
-| roundTo / repeated 0.25 step | 738.8 | 384.8 | 1.92x |
-| roundTo / changing steps | 819.4 | 514.5 | 1.59x |
-| roundTo / exact integer multiple | 278.2 | 18.1 | 15.41x |
-| roundTo / extreme BigInt fallback | 11274.1 | 11056.1 | 1.02x |
-| roundTo / subnormal step | 665.4 | 171.0 | 3.89x |
-| isInRange / defaults | 7.9 | 7.3 | 1.08x |
-| isInRange / explicit options | 158.3 | 132.6 | 1.19x |
-| isInRange / empty options | 88.9 | 63.9 | 1.39x |
-| isClose / defaults | 9.3 | 8.4 | 1.10x |
-| isClose / explicit tolerance | 222.1 | 175.0 | 1.27x |
-| modulo / normal cycle | 12.3 | 12.0 | 1.03x |
-| modulo / upper endpoint correction | 343.9 | 27.6 | 12.48x |
-| parseFinite / reject long (control) | 45433.6 | 44409.9 | 1.02x |
+| [`isOdd`](API.md#isoddvalue) / primitives (control) | 15.9 | 15.3 | 1.04x |
+| [`isFinite`](API.md#isfinitevalue) / boxed (control) | 19.4 | 19.0 | 1.02x |
+| [`parseFinite`](API.md#parsefinitevalue-defaultvalue) / varied decimal (control) | 132.4 | 126.6 | 1.05x |
+| [`parse`](API.md#parsevalue-defaultvalue) / embedded (control) | 204.1 | 200.4 | 1.02x |
+| [`parseSafeInteger`](API.md#parsesafeintegervalue-defaultvalue) / digits (control) | 21.7 | 22.4 | 0.97x |
+| [`getFraction`](API.md#getfractionvalue-defaultvalue) / varied (control) | 83.6 | 82.5 | 1.01x |
+| [`clamp`](API.md#clampvalue-min-max) / bounds (control) | 7.2 | 7.1 | 1.01x |
+| [`round`](API.md#roundvalue-decimalplaces) / zero precision | 223.7 | 14.5 | 15.46x |
+| [`round`](API.md#roundvalue-decimalplaces) / integer at precision 2 | 63.1 | 10.8 | 5.87x |
+| [`round`](API.md#roundvalue-decimalplaces) / varied at precision 2 | 252.0 | 181.9 | 1.39x |
+| [`round`](API.md#roundvalue-decimalplaces) / mixed precision | 218.8 | 130.4 | 1.68x |
+| [`ceil`](API.md#ceilvalue-decimalplaces) / precision 2 | 275.7 | 222.1 | 1.24x |
+| [`floor`](API.md#floorvalue-decimalplaces) / precision 2 | 290.9 | 214.5 | 1.36x |
+| [`roundTo`](API.md#roundtovalue-step) / repeated 0.1 step | 732.2 | 187.0 | 3.92x |
+| [`roundTo`](API.md#roundtovalue-step) / repeated 0.25 step | 738.8 | 384.8 | 1.92x |
+| [`roundTo`](API.md#roundtovalue-step) / changing steps | 819.4 | 514.5 | 1.59x |
+| [`roundTo`](API.md#roundtovalue-step) / exact integer multiple | 278.2 | 18.1 | 15.41x |
+| [`roundTo`](API.md#roundtovalue-step) / extreme BigInt fallback | 11274.1 | 11056.1 | 1.02x |
+| [`roundTo`](API.md#roundtovalue-step) / subnormal step | 665.4 | 171.0 | 3.89x |
+| [`isInRange`](API.md#isinrangevalue-min-max-options) / defaults | 7.9 | 7.3 | 1.08x |
+| [`isInRange`](API.md#isinrangevalue-min-max-options) / explicit options | 158.3 | 132.6 | 1.19x |
+| [`isInRange`](API.md#isinrangevalue-min-max-options) / empty options | 88.9 | 63.9 | 1.39x |
+| [`isClose`](API.md#isclosea-b-options) / defaults | 9.3 | 8.4 | 1.10x |
+| [`isClose`](API.md#isclosea-b-options) / explicit tolerance | 222.1 | 175.0 | 1.27x |
+| [`modulo`](API.md#modulovalue-modulus) / normal cycle | 12.3 | 12.0 | 1.03x |
+| [`modulo`](API.md#modulovalue-modulus) / upper endpoint correction | 343.9 | 27.6 | 12.48x |
+| [`parseFinite`](API.md#parsefinitevalue-defaultvalue) / reject long (control) | 45433.6 | 44409.9 | 1.02x |
 
 ## Changes and correctness constraints
 
@@ -163,7 +164,7 @@ cloned dynamic-key record. Unknown-key diagnostics, ownKeys traversal order,
 single getter reads, own undefined defaults, propagated exceptions and
 non-mutation are preserved. Omitted options avoid both allocation and repeated
 validation of known defaults. Explicit tolerance handling is outlined from the
-small public `isClose` wrapper; an initial formulation that slowed its default
+small public [`isClose`](API.md#isclosea-b-options) wrapper; an initial formulation that slowed its default
 path was rejected after measurement. Caller options are never cached.
 
 ### Modulo

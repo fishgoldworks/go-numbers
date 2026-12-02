@@ -39,7 +39,6 @@ async function validate(directory = path.join(root, 'package'), source = root) {
     } else for (const target of Object.values(value)) targets(target);
   }
   targets(manifest.exports);
-  targets(manifest.typesVersions);
   const api = require(path.join(directory, 'index.js'));
   const esm = await import(pathToFileURL(path.join(directory, 'index.mjs')).href);
   assert.equal(esm.default, api);

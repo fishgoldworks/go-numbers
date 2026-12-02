@@ -112,8 +112,97 @@ function checkBrowserContract(api, document) {
     }
     check(api.isFinite(document.all), false);
     check(api.parse(document.all, 'missing'), 'missing');
+
+    // HTMLAllCollection is an object even though typeof reports 'undefined'.
+    // Use detached, empty documents so only our supported own keys are present.
+    function hostOptions() {
+      const detached = document.implementation.createHTMLDocument('');
+      while (detached.firstChild) detached.firstChild.remove();
+      const options = detached.all;
+      check(typeof options, 'undefined');
+      check(options === undefined, false);
+      return options;
+    }
+    const rangeOptions = hostOptions();
+    check(api.isInRange(10, 0, 10, rangeOptions), true);
+    Object.defineProperty(rangeOptions, 'includeMax', { value: false });
+    check(api.isInRange(10, 0, 10, rangeOptions), false);
+    check(api.isInRange(0, 0, 10, rangeOptions), true);
+    const closeOptions = hostOptions();
+    check(api.isClose(0, 1, closeOptions), false);
+    let hostReads = 0;
+    Object.defineProperty(closeOptions, 'absoluteTolerance', {
+      get() {
+        check(this, closeOptions);
+        hostReads++;
+        return 2;
+      }
+    });
+    check(api.isClose(0, 1, closeOptions), true);
+    check(hostReads, 1);
+    Object.defineProperty(closeOptions, 'relativeTolerance', {
+      get() {
+        throw failure;
+      }
+    });
+    caught = undefined;
+    try {
+      api.isClose(1, 1, closeOptions);
+    } catch (error) {
+      caught = error;
+    }
+    check(caught, failure);
+    Object.defineProperty(rangeOptions, 'unknown', {
+      get() {
+        throw Error('unknown option getter must not run');
+      }
+    });
+    caught = undefined;
+    try {
+      api.isInRange(10, 0, 10, rangeOptions);
+    } catch (error) {
+      caught = error;
+    }
+    check(caught instanceof TypeError, true);
+    const parseInput = hostOptions();
+    let conversionReads = 0;
+    let conversions = 0;
+    Object.defineProperty(parseInput, 'toString', {
+      configurable: true,
+      get() {
+        conversionReads++;
+        return function () {
+          check(this, parseInput);
+          check(arguments.length, 0);
+          conversions++;
+          return '12.5';
+        };
+      }
+    });
+    for (const [name, expected] of [
+      ['parse', 12.5],
+      ['extractNumber', 12.5],
+      ['parseStrict', 12.5],
+      ['getInteger', 12],
+      ['getFraction', 0.5]
+    ])
+      check(api[name](parseInput), expected);
+    check(conversionReads, 5);
+    check(conversions, 5);
+    Object.defineProperty(parseInput, 'toString', {
+      get() {
+        throw failure;
+      }
+    });
+    caught = undefined;
+    try {
+      api.parseStrict(parseInput);
+    } catch (error) {
+      caught = error;
+    }
+    check(caught, failure);
   }
   return true;
 }
-checkBrowserContract.example = 1.5;
+checkBrowserContract.example = [true, 125, null, 0.345];
 module.exports = checkBrowserContract;

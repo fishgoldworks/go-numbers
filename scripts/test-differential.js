@@ -5,10 +5,11 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { doubles } = require('../test/helpers/scenario-oracles.js');
+const loadApi = require('./lib/load-api');
 const index = process.argv.indexOf('--baseline');
 if (index < 0 || !process.argv[index + 1])
   throw new Error('Usage: node scripts/test-differential.js --baseline <original-directory>');
-const before = require(path.resolve(process.argv[index + 1]));
+const before = loadApi(path.resolve(process.argv[index + 1]));
 const after = require('..');
 let comparisons = 0;
 function check(name, args) {

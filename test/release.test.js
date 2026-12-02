@@ -106,3 +106,53 @@ test('the browser command honours an explicitly supplied environment candidate',
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /Supplied tarball does not exist/);
 });
+
+test('the verifier prepares the supplied archive before checks in fresh or stale workspaces', async () => {
+  const { candidate, digest } = require('../scripts/package-consumer');
+  const archive = candidate();
+  const expectedDigest = digest(archive);
+  const npmCli =
+    process.env.npm_execpath || path.join(path.dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
+  await fixture(async (directory) => {
+    // If the verifier rebuilds from source instead of preparing the archive,
+    // this deliberately unusable source entry makes that regression visible.
+    fs.writeFileSync(path.join(directory, 'index.js'), "throw new Error('source must not be rebuilt');\n");
+    const probe = path.join(directory, 'npm-probe.cjs');
+    fs.writeFileSync(
+      probe,
+      [
+        "const fs = require('node:fs'), path = require('node:path');",
+        "if (process.argv[2] === 'install') {",
+        "  const r = require('node:child_process').spawnSync(process.execPath, [process.env.REAL_NPM_CLI, ...process.argv.slice(2)], { stdio: 'inherit' });",
+        '  if (r.error) throw r.error;',
+        '  process.exit(r.status ?? 1);',
+        '}',
+        "if (!fs.existsSync(path.join(process.cwd(), 'package/index.js'))) process.exit(74);",
+        "const api = require(path.join(process.cwd(), 'package/index.js'));",
+        'if (api.parseStrict("12.5") !== 12.5) process.exit(75);',
+        '// Stop at the first validation stage; only archive preparation is under test.',
+        'process.exit(73);'
+      ].join('\n')
+    );
+    for (const stale of [false, true]) {
+      if (stale) {
+        fs.mkdirSync(path.join(directory, 'package'), { recursive: true });
+        fs.writeFileSync(path.join(directory, 'package/index.js'), "throw new Error('stale package used');\n");
+      }
+      // Windows treats environment names case-insensitively. Remove inherited
+      // spellings before adding the probe so child_process cannot prefer a real
+      // NPM_EXECPATH over our lower-case npm_execpath in a plain environment map.
+      const env = { ...process.env, NPM_EXECPATH: npmCli, REAL_NPM_CLI: npmCli };
+      for (const name of Object.keys(env)) if (name.toLowerCase() === 'npm_execpath') delete env[name];
+      env.npm_execpath = probe;
+      const result = require('node:child_process').spawnSync(
+        process.execPath,
+        ['scripts/verify.js', '--tarball', archive],
+        { cwd: directory, encoding: 'utf8', timeout: 30000, env }
+      );
+      assert.ifError(result.error);
+      assert.equal(result.status, 73, `${stale ? 'stale' : 'fresh'} workspace\n${result.stdout}\n${result.stderr}`);
+      assert.equal(digest(archive), expectedDigest, 'the supplied archive must not be replaced');
+    }
+  });
+});

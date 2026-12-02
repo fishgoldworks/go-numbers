@@ -7,7 +7,8 @@ own exact command composition and tool versions; the README owns the overview an
 ## Development and release checks
 
 Install the pinned development tools with `npm ci`. Contributors require Node
-22.16.0 or newer. ESLint 10 and its dependencies require a supported modern Node
+22.16.0 or newer on Node 22, or Node 24 or newer. Use `.nvmrc` for the recommended
+version. ESLint 10 and its dependencies require a supported modern Node
 line; coverage additionally needs Node 22.8 or newer. These development tools do
 not change consumer compatibility: CommonJS supports Node 8.0.0, and native ESM
 supports Node 12.17.0 (Node 13 requires 13.2.0, with
@@ -38,6 +39,11 @@ A supplied missing archive, or a mismatch with its adjacent digest record, fails
 without rebuilding or repacking. TypeScript NodeNext, Bundler and legacy fixtures
 are type-checked; separate valid default-import consumers are emitted and executed
 on contributor and exact consumer-floor runtimes.
+
+The verifier prepares its ignored `package/` directory from the selected archive
+before source, documentation and artifact checks, replacing stale generated output.
+This uses an offline install with lifecycle scripts disabled and does not build or
+pack another candidate. A supplied archive therefore works in a fresh checkout.
 
 CI produces one SHA-256-identified candidate in the full Node 24 gate, transfers
 its tarball and digest record, and exercises that same archive on Node 22/24 on
@@ -73,11 +79,20 @@ path is included in that warning.
 
 `pack:package` builds once and packs `package/` into ignored `artifacts/`,
 recording the portable archive basename and SHA-256 beside the tarball. Candidate
+creation explicitly disables inherited npm dry-run and stages a fresh archive and
+record before replacing either previous file. Filesystem failures restore the
+previous pair; failed rollback retains its recovery directory and reports both
+errors. Post-install staging cleanup failure reports the retained path as a warning.
+Run packing commands sequentially; the two-file replacement is not a filesystem
+transaction or a crash-recovery guarantee. Candidate
 checks reject a present record that names a different adjacent archive or whose
 digest no longer matches. Install that tarball, or link the built `package/`
 directory, from local consumer projects. Root `prepack` and
 `prepublishOnly` reject wrong-directory packing/publication. The generated
 manifest has no repository dependencies or lifecycle hooks.
+Physical short-path declarations accompany the JavaScript wrappers, so legacy
+TypeScript resolution works without `typesVersions` overriding the ESM export
+conditions on TypeScript 4.7.
 
 Package checks install the exact archive offline into temporary consumers and
 check its inventory, CommonJS/ESM paths, API identities, reference links,
@@ -102,9 +117,13 @@ that exclusions are scoped to the project, not its parent directories.
 
 `test:types` compiles an offline-installed, digest-identified candidate with the
 exact TypeScript version in `devDependencies`. It does not compile against the
-private root or silently substitute a different compiler. There is no separately
-declared consumer compiler range; a passing pinned-compiler run must not be
-reported as proof of an older minimum or of every newer compiler.
+private root or silently substitute a different compiler. Consumer declarations
+support TypeScript 3.3 or later. CI separately runs `scripts/test-types-compat.js`
+against the same installed candidate with TypeScript 3.3.4000, 4.7.4, 5.0.4 and 5.8.3, checking
+the compiler-compatible contract fixtures and their required rejection cases.
+Node16/NodeNext resolution requires TypeScript 4.7 or later, and Bundler resolution
+requires 5.0 or later. The full module-resolution and emitted-consumer suite stays
+in `test:types` on the pinned compiler.
 
 The NodeNext, Bundler and legacy CommonJS fixtures run with `strict`,
 `skipLibCheck: false`, `noUncheckedIndexedAccess`,
@@ -198,8 +217,8 @@ Keep each opening consistent in the summary, reference, JSDoc and declaration to
 ## Security and trust boundaries
 
 Runtime number/string inputs are data, not programs. Parsing does not evaluate
-expressions, access files or make network requests. Extraction (`parse` and
-`extractNumber`) is deliberately permissive; it is not validation of an entire
+expressions, access files or make network requests. Extraction ([`parse`](docs/API.md#parsevalue-defaultvalue) and
+[`extractNumber`](docs/API.md#parsevalue-defaultvalue)) is deliberately permissive; it is not validation of an entire
 field. Use the documented strict or finite/safe-integer parser for the required
 contract. None of these APIs is an authorisation check, sanitiser or exact-decimal
 arithmetic boundary. Apply application-specific bounds after parsing.
@@ -246,3 +265,34 @@ Record security-tool failures as unavailable evidence. An advisory is a confirme
 project finding only after checking the exact affected package/version, attacker
 prerequisites, reachable usage and impact. Scanner matches alone do not establish
 an exploit; a clean or unavailable scan does not establish absence of vulnerabilities.
+
+## Maintained tooling differences
+
+The ordinary test suite includes the existing cross-cutting build, release,
+documentation and tooling controls alongside runtime tests. Coverage reuses that
+suite, so `verify` runs each of those controls through coverage and retains their
+independently useful focused commands. `test:release` selects the existing
+release controls. The root `test/` layout is retained to preserve those discovery
+and mutation-preflight contracts.
+
+Ordinary and focused Node test commands share a completion guard. Test workers
+must finish their callbacks and cleanup naturally; explicit early `process.exit`
+cannot turn an interrupted run into success. Ordinary child-process exits, skips
+and TODOs retain Node's normal semantics. Independent runs clear inherited test
+worker context. The runner requires process isolation, overrides inherited
+disabled isolation and rejects CLI options that would disable the worker guard.
+Coverage checks both Node's 100% line/branch/function thresholds and an inventory
+of `index.js`, `index.mjs` and every maintained `src/**/*.js`
+module, excluding descendant experiment directories. A missing measurement fails
+even when all loaded files have 100% coverage.
+
+TypeScript 5.8.3, esbuild 0.25.5 and Playwright 1.57.0 remain deliberate pins.
+The compiler has a separate legacy compatibility matrix, and the bundler's
+semantics and readable/minified output are checked by the installed-consumer and
+real-browser gates. Tool upgrades need those checks. Numeric oracles, curated
+mutations, the Node 13 export fallback and legacy import paths protect this
+library's existing contracts.
+
+Diagnostic comparison commands load directory arguments through Node's directory
+resolver, including their declared entry points, even when an adjacent
+`package.json` or JavaScript file shares the directory's name.

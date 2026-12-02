@@ -2,11 +2,11 @@
   "name": "go-numbers",
   "version": "0.3.6",
   "private": true,
-  "description": "Non-coercing numeric validation, explicit parsing, range handling, decimal rounding, and approximate comparison.",
+  "description": "Check numbers without coercion, parse numeric input, clamp values, round decimals and compare numbers within a tolerance.",
   "license": "MIT",
   "author": {
-    "name": "Michael Ko",
-    "email": "koyote130708@gmail.com"
+    "name": "fishgoldworks",
+    "url": "https://github.com/fishgoldworks"
   },
   "keywords": [
     "number",
@@ -15,14 +15,14 @@
     "validation",
     "parsing"
   ],
-  "homepage": "https://github.com/koyote130708/go-numbers",
+  "homepage": "https://github.com/fishgoldworks/go-numbers",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/koyote130708/go-numbers.git"
+    "url": "git+https://github.com/fishgoldworks/go-numbers.git"
   },
   "type": "commonjs",
   "engines": {
-    "node": ">=22.16.0"
+    "node": "^22.16.0 || >=24.0.0"
   },
   "main": "./index.js",
   "types": "./index.d.ts",
@@ -35,28 +35,29 @@
     "format": "prettier . --write",
     "format:check": "prettier . --check",
     "test": "node scripts/test.js",
-    "test:docs": "node scripts/docs.js --check && node --test scripts/test-docs.js test/docs.test.js",
+    "test:docs": "node scripts/docs.js --check && node scripts/run-node-tests.js scripts/test-docs.js test/docs.test.js",
     "test:types": "node scripts/test-types.js",
-    "test:build": "node --test test/build.test.js && node --test scripts/test-build-falsy.js",
-    "test:tooling": "node --test test/tooling.test.js test/oracle-generator.test.js",
-    "test:artifacts": "node scripts/test-artifacts.js && node --test scripts/test-browser-bundles.cjs",
-    "test:runtime": "node scripts/test-compatibility.js",
+    "test:build": "node scripts/run-node-tests.js test/build.test.js && node scripts/run-node-tests.js scripts/test-build-falsy.js",
+    "test:tooling": "node scripts/run-node-tests.js test/tooling.test.js test/oracle-generator.test.js test/load-api.test.js test/test-runner.test.js",
+    "test:artifacts": "node scripts/test-artifacts.js && node scripts/run-node-tests.js scripts/test-browser-bundles.cjs",
+    "test:runtime": "node scripts/test-runtime.js",
     "test:tree-shaking": "node scripts/test-tree-shaking.js",
     "test:package": "node scripts/test-package.js",
+    "test:release": "node scripts/run-node-tests.js test/release.test.js test/packing.test.js",
     "test:browser": "node scripts/test-browser-distribution.cjs",
     "test:differential": "node scripts/test-differential.js",
     "test:mutations": "node scripts/test-mutations.js",
     "test:oracle": "npm run test:oracle:verifier && node scripts/run-python.js scripts/check-numeric-oracle.py",
     "test:oracle:verifier": "node scripts/run-python.js -m unittest test/oracle_verifier_test.py test/python_launcher_test.py",
-    "test:scenarios": "node --test test/scenarios-*.test.js",
+    "test:scenarios": "node scripts/run-node-tests.js test/scenarios-*.test.js",
     "test:syntax": "node scripts/test-syntax.js",
     "coverage": "npm test -- --experimental-test-coverage --test-coverage-include=index.js --test-coverage-include=index.mjs --test-coverage-include=\"src/**/*.js\" --test-coverage-exclude=\"src/**/temp/**\" --test-coverage-exclude=\"src/**/.tmp/**\" --test-coverage-lines=100 --test-coverage-functions=100 --test-coverage-branches=100",
     "verify": "node scripts/verify.js",
     "verify:all": "node scripts/verify.js --all",
     "benchmark": "node scripts/benchmark.js",
     "benchmark:compare": "node scripts/benchmark-compare.js",
-    "prepack": "node scripts/reject-root-package.js",
-    "prepublishOnly": "node scripts/reject-root-package.js"
+    "prepack": "node scripts/root-package-guard.js",
+    "prepublishOnly": "node scripts/root-package-guard.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -69,6 +70,7 @@
     "typescript-eslint": "8.70.1"
   },
   "overrides": {
-    "minimatch@<11.0.1": "11.0.4"
+    "minimatch@<11.0.8": "11.0.8",
+    "cross-spawn@<7.1.0": "7.1.0"
   }
 }

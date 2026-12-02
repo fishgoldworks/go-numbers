@@ -8,8 +8,8 @@ Finite test corpora provide evidence, not a proof for all JavaScript inputs.
 
 - All 22,621 strings of length zero through four over the 12-character alphabet
   `0`, `1`, `e`, `E`, `+`, `-`, `.`, `x`, `_`, space, LF and NUL. Each is compared
-  across `parse`, `extractNumber`, `parseStrict`, `parseFinite` and
-  `parseSafeInteger` with a separate bounded regular-expression grammar.
+  across [`parse`](API.md#parsevalue-defaultvalue), [`extractNumber`](API.md#parsevalue-defaultvalue), [`parseStrict`](API.md#parsestrictvalue-defaultvalue), [`parseFinite`](API.md#parsefinitevalue-defaultvalue) and
+  [`parseSafeInteger`](API.md#parsesafeintegervalue-defaultvalue) with a separate bounded regular-expression grammar.
 - Optional signs, 15 mantissa forms, complete and incomplete exponent forms,
   unsafe integral text, underflow, overflow, decimal/radix/grouping ambiguities.
 - All 256 case spellings of Infinity and all eight of NaN, with sign/precedence
@@ -39,7 +39,7 @@ Finite test corpora provide evidence, not a proof for all JavaScript inputs.
   transitions, precision changes, safe-integer limits and loss of odd integers.
 - Several positive/negative NaN payload patterns and the deliberate distinction
   between primitive NaN and genuine boxed NaN.
-- Every precision -308 through 324 for round/ceil/floor, with signs, half ties,
+- Every precision -308 through 324 for [`round`](API.md#roundvalue-decimalplaces), [`ceil`](API.md#ceilvalue-decimalplaces) and [`floor`](API.md#floorvalue-decimalplaces), with signs, half ties,
   carry chains, neighboring values, zeros, NaN, infinities and magnitude extremes.
   The tests check exact output values including signed zero, idempotence and
   consistency of the two directed bounds with nearest rounding.

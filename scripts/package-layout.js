@@ -36,7 +36,6 @@ function consumerManifest(directory = root) {
     default: './index.js'
   };
   manifest.exports = { '.': entry, './index.js': entry, './package.json': './package.json' };
-  manifest.typesVersions = { '*': {} };
   for (const name of Object.keys(api).filter((key) => typeof api[key] === 'function')) {
     const target = {
       import: { types: './esm/' + name + '.d.mts', default: './esm/' + name + '.mjs' },
@@ -45,7 +44,6 @@ function consumerManifest(directory = root) {
       default: './src/' + name + '.js'
     };
     for (const alias of [name, 'src/' + name, 'src/' + name + '.js']) manifest.exports['./' + alias] = target;
-    manifest.typesVersions['*'][name] = ['src/' + name + '.d.ts'];
   }
   for (const name of ['Numbers', 'parseInt'])
     for (const extension of ['', '.js'])
@@ -99,7 +97,6 @@ function consumerManifest(directory = root) {
     'module',
     'browser',
     'types',
-    'typesVersions',
     'exports',
     'imports',
     'bin',
@@ -126,6 +123,9 @@ function functionEntries(directory = root) {
   const files = new Map();
   for (const name of Object.keys(api).filter((key) => typeof api[key] === 'function')) {
     files.set(name + '.js', "'use strict';\nmodule.exports = require('./src/" + name + ".js');\n");
+    // Physical declarations support legacy resolution without typesVersions,
+    // which TypeScript 4.7 applies ahead of focused ESM export conditions.
+    files.set(name + '.d.ts', `import ${name} = require('./src/${name}.js');\nexport = ${name};\n`);
     const facade = `import ${name} from '../src/${name}.js';\nexport { ${name} };\nexport default ${name};\n`;
     files.set('esm/' + name + '.mjs', facade);
     files.set('esm/' + name + '.d.mts', facade);

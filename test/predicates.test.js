@@ -141,3 +141,15 @@ test('parity remains exclusive and exhaustive over generated signed integers', (
     assert.equal(numbers.isEven(value), numbers.isEven(-value), String(value));
   }
 });
+
+test('intrinsic Number prototypes are genuine zero-valued boxes, unlike inheriting objects', () => {
+  const numbers = require('..');
+  const foreignPrototype = vm.runInNewContext('Number.prototype');
+
+  for (const [name, expected] of Object.entries(reference)) {
+    for (const prototype of [Number.prototype, foreignPrototype]) {
+      assert.equal(numbers[name](prototype), name === 'isNaN' ? false : expected(0), name);
+      assert.equal(numbers[name](Object.create(prototype)), false, name + ': inherited slots are not brands');
+    }
+  }
+});

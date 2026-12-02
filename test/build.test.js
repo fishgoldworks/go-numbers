@@ -126,7 +126,7 @@ test('failed directory replacement restores the previous complete package', () =
   }
 });
 test('wrong-directory lifecycle hooks reject publication with an actionable target', () => {
-  const result = spawnSync(process.execPath, ['scripts/reject-root-package.js'], { cwd: root, encoding: 'utf8' });
+  const result = spawnSync(process.execPath, ['scripts/root-package-guard.js'], { cwd: root, encoding: 'utf8' });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /pack:package/);
 });

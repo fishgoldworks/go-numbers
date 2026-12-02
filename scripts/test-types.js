@@ -53,6 +53,7 @@ withPackedPackage(({ directory }) => {
   const strict = {
     strict: true,
     skipLibCheck: false,
+    isolatedModules: true,
     types: [],
     noUncheckedIndexedAccess: true,
     noPropertyAccessFromIndexSignature: true,

@@ -17,7 +17,7 @@ checkpoints were not published to npm. These changes are relative to 0.0.1.
 
 ### Added
 
-- Added finite and safe-integer parsers, `extractNumber`, range checking and
+- Added finite and safe-integer parsers, [`extractNumber`](docs/API.md#parsevalue-defaultvalue), range checking and
   clamping, precision and step rounding, modulo, and approximate comparison.
 - Added default/named ESM imports at the root and every public function subpath,
   with matching TypeScript declarations and shared function identities.
@@ -32,10 +32,21 @@ checkpoints were not published to npm. These changes are relative to 0.0.1.
 ### Fixed
 
 - Repaired the published entry point's missing `src/Types` dependency.
+- Corrected named focused ESM imports on TypeScript 4.7 while preserving legacy
+  CommonJS resolution through physical declaration wrappers.
+- Required fresh packed archives even when npm dry-run is inherited, and restored
+  the previous archive/checksum pair when candidate replacement fails.
+- Rejected interrupted test workers and missing source coverage entries rather
+  than accepting a successful process exit or aggregate coverage alone.
 - Corrected scientific-notation fractions, strict parsing,
   special-token boundaries, signed zero and rounding at numeric limits.
 - Preserved exact fallback values and conversion errors; rejected boxed bigints
   without precision loss, including when the optional global is unavailable.
+- Recognised browser host objects such as `document.all` in own range/comparison
+  options and explicit legacy parser conversion, preserving validation and
+  getter/error behaviour.
+- Preserved BigInt box rejection when native brand methods are partly removed;
+  fail legacy object conversion explicitly when no brand intrinsic remains.
 - Excluded local experiment directories from generated packages and rejected
   browser imports from those directories. Regenerated documentation during builds.
 
@@ -49,6 +60,10 @@ checkpoints were not published to npm. These changes are relative to 0.0.1.
 ### Maintenance
 
 - Updated the development glob-matching dependency to a patched release.
+- Updated development-only minimatch and cross-spawn overrides for their current
+  security advisories, without adding runtime dependencies.
+- Prepared supplied candidate files before verification so fresh checkouts do not
+  depend on missing or stale generated output.
 
 ## 0.0.1 — 2022-08-02
 
