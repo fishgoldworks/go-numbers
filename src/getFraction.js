@@ -25,15 +25,26 @@ const parse = require('./parse');
  */
 function getFraction(value, defaultValue) {
   const number = parse(value);
-  if (!Number.isFinite(number)) return defaultValue;
+
+  if (!Number.isFinite(number)) {
+    return defaultValue;
+  }
+
   const magnitude = Math.abs(number);
-  if (Number.isInteger(magnitude)) return 0;
-  if (magnitude < 1) return magnitude;
+
+  if (Number.isInteger(magnitude)) {
+    return 0;
+  }
+
+  if (magnitude < 1) {
+    return magnitude;
+  }
 
   // A non-integral Number with magnitude >= 1 is below 2^52, so its
   // shortest decimal representation contains a dot and no exponent.
-  // This avoids subtraction artifacts without misreading scientific notation.
+  // This avoids subtraction artefacts without misreading scientific notation.
   const text = String(magnitude);
+
   return Number(text.slice(text.indexOf('.')));
 }
 

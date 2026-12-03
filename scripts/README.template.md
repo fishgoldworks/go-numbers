@@ -40,8 +40,6 @@ Using Yarn:
 yarn add go-numbers
 ```
 
-Upgrading from 0.0.1? See the [migration guide](MIGRATION.md).
-
 ### Runtime support
 
 <!-- prettier-ignore -->
@@ -219,11 +217,16 @@ the callback and quantity-field walkthroughs.
 
 ## TypeScript
 
-Consumer declarations support TypeScript 3.3 or later; the compatibility suite tests 3.3.4000 and the pinned contributor compiler. Node16/NodeNext resolution requires TypeScript 4.7 or later, and Bundler resolution requires 5.0 or later.
+TypeScript declarations are included; no separate `@types` package is required.
 
-Declarations support CommonJS, NodeNext ESM and bundler resolution. Generic
-fallbacks preserve their type. Safe parsers can fail even for numeric inputs,
-so their return types include the fallback or `undefined`.
+Generic fallbacks preserve their type. Safe parsers can fail even for numeric
+inputs, so their return types include the fallback or `undefined`. Predicates
+return booleans and do not narrow the input type.
+
+Consumer declarations support TypeScript 3.3 or later. Node16/NodeNext resolution
+requires TypeScript 4.7 or later, and Bundler resolution requires 5.0 or later.
+See [TypeScript](docs/API.md#typescript) for the tested compiler matrix,
+module-resolution requirements and detailed typing contracts.
 
 ```typescript
 import { parseFinite, parseSafeInteger } from 'go-numbers';
@@ -246,70 +249,75 @@ See the [performance and safety notes](docs/API.md#performance-and-safety) for
 algorithm limits. The source checkout also includes `docs/performance.md` for historical
 measurements and benchmark methodology.
 
-## Migration
-
-- Use the documented [root and function subpaths](#function-subpaths) and supported
-  [runtime environments](#runtime-support).
-- Review the [changed inputs and results](MIGRATION.md#review-changed-inputs-and-results),
-  including non-coercing predicates, parser boundaries, fallback values and number parts.
-- Replace the unfinished random functions with an application-selected implementation.
-
-See [all upgrade steps from 0.0.1](MIGRATION.md#upgrade-from-001-to-036).
-
 ## Development
 
-Use the Node.js version in `.nvmrc` for development. Node.js 22.16.0 or later on
-the 22.x line, or Node.js 24 or later, is required by the pinned lint tools and
-coverage-threshold flags. Python 3.9+ is required for the full numerical-oracle gate.
+Use npm for development and the Node.js version in `.nvmrc`. Contributor tools
+require Node.js 22.16.0 or later on the 22.x line, or Node.js 24 or later. This is
+separate from [consumer runtime support](#runtime-support). Contributor checks use
+TypeScript {{TYPESCRIPT_VERSION}} and esbuild {{ESBUILD_VERSION}}.
 
 ```sh
 npm ci
-npx playwright install chromium firefox webkit
-npm run verify
-npm run verify:all
+npm run build
+npm test
 ```
 
-The coverage badge reports executable source-line coverage. The verification gate
-also requires 100% runtime branch and function coverage. The documentation badge
-reports checked reference sections for all {{CALLABLE_COUNT}} callable exports and
-{{CONSTANT_COUNT}} constants; it does not claim exhaustive behavioural testing.
+Edit `scripts/README.template.md` and `scripts/API.template.md`. `npm run build`
+regenerates `README.md` and `docs/API.md`, then assembles the complete consumer
+package under `package/`, including browser bundles in `package/dist/`. Runtime
+entries and declarations remain authored. Use `npm run docs` for documentation-only
+updates.
 
-`verify` checks lint, formatting, syntax and metadata, generated documentation and examples, runtime
-coverage, declarations, installed-package and bundler consumers, numerical oracles
-and curated mutations. `verify:all` also runs both standalone browser bundles and
-the README example in Chromium, Firefox and WebKit. CI is configured for
-Node.js 22 and 24 on Linux and Windows; configuration alone is not a passing run.
-
-Runtime entries and declarations remain authored. `build` generates a complete,
-self-contained `package/` with export mappings, ESM function entries and Node 8 wrappers.
-The development root is private. To try a local candidate:
+The development root is private; `prepack` and `prepublishOnly` reject packing or
+publishing it. Build a local archive from the library checkout:
 
 ```sh
 npm run pack:package
-npm install ./artifacts/go-numbers-{{VERSION}}.tgz
 ```
 
-`prepack` and `prepublishOnly` reject packing or publishing the development root.
-`verify` and `verify:all` build and pack one candidate and reuse its SHA-256-identified
-tarball. Pass an existing candidate with `-- --tarball <path>`; a missing supplied
-archive fails immediately. Set `NODE8_BIN` to Node 8.0.0, `NODE_ESM_BIN` to
-Node 12.17.0, `NODE13_ESM_BIN` to Node 13.2.0 and
-`NODE13_UNFLAGGED_ESM_BIN` to Node 13.7.0 for exact runtime checks. `test:types`
-executes compiled default imports on Node 8.0.0 (CommonJS), Node 12.17.0 (ESM),
-and the contributor runtime.
+Then, from a separate consumer project, install the archive using its absolute path:
 
-Edit `scripts/README.template.md` for the overview and `scripts/API.template.md`
-for the reference and derived summary, then run `npm run docs`. The pinned
-development tools are TypeScript {{TYPESCRIPT_VERSION}} and esbuild {{ESBUILD_VERSION}}.
+```sh
+npm install "/absolute/path/to/go-numbers/artifacts/go-numbers-{{VERSION}}.tgz"
+```
 
-See the [contributor guide](https://github.com/fishgoldworks/go-numbers/blob/master/CONTRIBUTING.md)
-for the complete setup, validation and release workflow.
+The standard verification gate requires Python 3.9+ and exact runtime executables.
+Set `NODE8_BIN` to Node 8.0.0, `NODE_ESM_BIN` to Node 12.17.0,
+`NODE13_ESM_BIN` to Node 13.2.0 and `NODE13_UNFLAGGED_ESM_BIN` to Node 13.7.0.
+After setting those paths, run:
+
+```sh
+npm run verify
+```
+
+`npm run verify` checks lint, formatting, syntax and metadata, generated documentation
+and examples, source coverage, declarations, build recovery, package contents and
+installed consumers. It also runs bundler checks, numerical oracles and curated
+mutations. `npm run verify:all` adds Chromium, Firefox and WebKit checks against the
+same archive, including both browser bundles and the README example. Install the
+pinned browser engines first with `npx playwright install chromium firefox webkit`
+(add `--with-deps` on Linux).
+
+Both gates build and pack one candidate and reuse its SHA-256-identified tarball.
+Pass an existing candidate with `-- --tarball <path>`; a missing supplied archive
+fails immediately. CI is configured for Node.js 22 and 24 on Linux and Windows;
+configuration alone is not a passing run.
+
+The coverage badge measures executable source-line coverage. The documentation
+badge measures public API reference coverage. Neither badge guarantees correctness
+for every input. Verification additionally requires 100% runtime branch and
+function coverage.
+
+See the [development guide](https://github.com/fishgoldworks/go-numbers/blob/master/CONTRIBUTING.md)
+for browser setup, exact-runtime selection, build recovery, candidate handling and
+benchmark procedures. The source checkout also includes `docs/test-coverage.md`
+for maintained regression responsibilities.
 
 ## Further reading
 
-- [Full API documentation](docs/API.md)
-- [Changelog](CHANGELOG.md)
-- Source checkout test coverage map: `docs/test-coverage.md`
+- [Full API documentation](docs/API.md): signatures, parameters, examples and behavioural contracts.
+- [Changelog](CHANGELOG.md): release changes and published history.
+- [Development guide](https://github.com/fishgoldworks/go-numbers/blob/master/CONTRIBUTING.md): contributor setup, verification, release and benchmark procedures.
 
 ## Licence
 

@@ -1,4 +1,5 @@
 'use strict';
+
 // Shared behaviour contract runs inside each loader/browser realm.
 function checkBrowserContract(api, document) {
   function check(actual, expected) {
@@ -48,8 +49,11 @@ function checkBrowserContract(api, document) {
   check(api.roundTo(1e308, 3e-308), 1e308);
   check(api.modulo(-Number.MIN_VALUE, 1), 1 - Number.EPSILON / 2);
   const unsupported = Object(1n);
+  let forbiddenReads = 0;
+
   Object.defineProperty(unsupported, 'toString', {
     get() {
+      forbiddenReads++;
       throw Error('BigInt box was coerced');
     }
   });
@@ -57,7 +61,8 @@ function checkBrowserContract(api, document) {
   check(
     api.parseFinite(
       {
-        toString() {
+        get toString() {
+          forbiddenReads++;
           throw Error('safe parser converted input');
         }
       },
@@ -65,12 +70,15 @@ function checkBrowserContract(api, document) {
     ),
     null
   );
+  check(forbiddenReads, 0);
   let rejected = false;
+
   try {
     api.roundTo(1, 0);
   } catch (error) {
     rejected = error instanceof RangeError;
   }
+
   check(rejected, true);
   check(api.clamp(10, 0, 5), 5);
   check(api.isFinite('3'), false);
@@ -78,10 +86,12 @@ function checkBrowserContract(api, document) {
   check(api.modulo(-1, 5), 4);
 
   let reads = 0;
+
   check(
     api.isClose(1, 1.1, {
       get absoluteTolerance() {
         reads++;
+
         return 0.5;
       },
       relativeTolerance: 0
@@ -91,6 +101,7 @@ function checkBrowserContract(api, document) {
   check(reads, 1);
   const failure = new Error('config failure');
   let caught;
+
   try {
     api.isClose(1, 1, {
       get relativeTolerance() {
@@ -100,9 +111,11 @@ function checkBrowserContract(api, document) {
   } catch (error) {
     caught = error;
   }
+
   if (caught !== failure) throw Error('getter failure identity');
   if (typeof document !== 'undefined') {
     const frame = document.createElement('iframe');
+
     document.body.appendChild(frame);
     try {
       check(api.isOdd(new frame.contentWindow.Number(-3)), true);
@@ -110,6 +123,7 @@ function checkBrowserContract(api, document) {
     } finally {
       frame.remove();
     }
+
     check(api.isFinite(document.all), false);
     check(api.parse(document.all, 'missing'), 'missing');
 
@@ -117,24 +131,32 @@ function checkBrowserContract(api, document) {
     // Use detached, empty documents so only our supported own keys are present.
     function hostOptions() {
       const detached = document.implementation.createHTMLDocument('');
+
       while (detached.firstChild) detached.firstChild.remove();
       const options = detached.all;
+
       check(typeof options, 'undefined');
       check(options === undefined, false);
+
       return options;
     }
+
     const rangeOptions = hostOptions();
+
     check(api.isInRange(10, 0, 10, rangeOptions), true);
     Object.defineProperty(rangeOptions, 'includeMax', { value: false });
     check(api.isInRange(10, 0, 10, rangeOptions), false);
     check(api.isInRange(0, 0, 10, rangeOptions), true);
     const closeOptions = hostOptions();
+
     check(api.isClose(0, 1, closeOptions), false);
     let hostReads = 0;
+
     Object.defineProperty(closeOptions, 'absoluteTolerance', {
       get() {
         check(this, closeOptions);
         hostReads++;
+
         return 2;
       }
     });
@@ -151,6 +173,7 @@ function checkBrowserContract(api, document) {
     } catch (error) {
       caught = error;
     }
+
     check(caught, failure);
     Object.defineProperty(rangeOptions, 'unknown', {
       get() {
@@ -163,18 +186,22 @@ function checkBrowserContract(api, document) {
     } catch (error) {
       caught = error;
     }
+
     check(caught instanceof TypeError, true);
     const parseInput = hostOptions();
     let conversionReads = 0;
     let conversions = 0;
+
     Object.defineProperty(parseInput, 'toString', {
       configurable: true,
       get() {
         conversionReads++;
+
         return function () {
           check(this, parseInput);
           check(arguments.length, 0);
           conversions++;
+
           return '12.5';
         };
       }
@@ -200,9 +227,12 @@ function checkBrowserContract(api, document) {
     } catch (error) {
       caught = error;
     }
+
     check(caught, failure);
   }
+
   return true;
 }
+
 checkBrowserContract.example = [true, 125, null, 0.345];
 module.exports = checkBrowserContract;

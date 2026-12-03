@@ -8,8 +8,9 @@ const root = path.resolve(__dirname, '..');
 
 test('metadata declares a tested runtime, declarations and no runtime dependencies', () => {
   const pkg = require('../scripts/package-layout').consumerManifest();
+
   assert.equal(pkg.engines.node, '>=8.0.0');
-  assert.equal(pkg.version, '0.3.6');
+  assert.equal(pkg.version, require('../package.json').version);
   assert.equal(pkg.license, 'MIT');
   assert.equal(pkg.types, './index.d.ts');
   assert.deepEqual(pkg.sideEffects, ['./dist/go-numbers.js', './dist/go-numbers.min.js']);
@@ -28,9 +29,11 @@ test('consumer export map contains exactly the supported public paths', () => {
     (file) => 'dist/' + file
   );
   const expectedExports = ['.', './index.js', './package.json', ...browserFiles.map((file) => './' + file)];
+
   for (const name of functions) {
     expectedExports.push('./' + name, './src/' + name, './src/' + name + '.js');
   }
+
   expectedExports.push('./src/Numbers', './src/Numbers.js', './src/parseInt', './src/parseInt.js');
   assert.deepEqual(Object.keys(manifest.exports).sort(), expectedExports.sort());
   assert.equal(manifest.typesVersions, undefined);
@@ -39,21 +42,23 @@ test('consumer export map contains exactly the supported public paths', () => {
 test('the package retains its copyright under MIT', () => {
   assert.equal(fs.existsSync(path.join(root, 'src/a.js')), false);
   const licence = fs.readFileSync(path.join(root, 'LICENSE.md'), 'utf8');
+
   assert.match(licence, /^MIT License/);
   assert.match(licence, /Copyright \(c\) 2015 Michael Ko/);
 });
 
 test('actual npm tarball installs offline and supports CJS/ESM/individual imports', { timeout: 30000 }, () => {
   const { withPackedPackage, runNode } = require('../scripts/package-consumer.js');
+
   withPackedPackage(({ directory, manifest }) => {
     const paths = manifest.files.map((file) => file.path);
+
     for (const name of [
       'index.js',
       'index.mjs',
       'index.d.ts',
       'index.d.mts',
       'LICENSE.md',
-      'MIGRATION.md',
       'README.md',
       'docs/API.md',
       'CHANGELOG.md',
@@ -61,17 +66,20 @@ test('actual npm tarball installs offline and supports CJS/ESM/individual import
     ]) {
       assert.ok(paths.includes(name), name);
     }
+
     for (const name of paths) {
       assert.doesNotMatch(name, /(^|\/)(benchmarks|test|tests|scripts|node_modules|\.git|temp|\.tmp|nbproject)(\/|$)/);
       assert.notEqual(name, 'src/a.js');
     }
+
     assert.ok(paths.every((name) => !name.endsWith('.tgz')));
     for (const name of paths) {
       assert.match(
         name,
-        /^(?:dist\/go-numbers(?:\.min)?\.js(?:\.map)?|[A-Za-z]+\.(?:js|d\.ts)|index\.(?:mjs|d\.mts)|esm\/[A-Za-z]+\.(?:mjs|d\.mts)|src\/(?:internal\/)?[A-Za-z]+\.(?:js|d\.ts)|package\.json|README\.md|docs\/API\.md|CHANGELOG\.md|LICENSE\.md|MIGRATION\.md)$/
+        /^(?:dist\/go-numbers(?:\.min)?\.js(?:\.map)?|[A-Za-z]+\.(?:js|d\.ts)|index\.(?:mjs|d\.mts)|esm\/[A-Za-z]+\.(?:mjs|d\.mts)|src\/(?:internal\/)?[A-Za-z]+\.(?:js|d\.ts)|package\.json|README\.md|docs\/API\.md|CHANGELOG\.md|LICENSE\.md)$/
       );
     }
+
     const expectedPaths = [
       ...require('../scripts/package-layout').consumerFiles,
       'package.json',
@@ -79,15 +87,18 @@ test('actual npm tarball installs offline and supports CJS/ESM/individual import
         (file) => 'dist/' + file
       )
     ];
+
     expectedPaths.push(...require('../scripts/package-layout').functionEntries().keys());
     function sourceFiles(relative) {
       for (const entry of fs.readdirSync(path.join(root, relative), { withFileTypes: true })) {
         const file = relative + '/' + entry.name;
+
         if (entry.isDirectory()) {
           if (!['temp', '.tmp'].includes(entry.name)) sourceFiles(file);
         } else if (/\.(js|d\.ts)$/.test(file)) expectedPaths.push(file);
       }
     }
+
     sourceFiles('src');
     assert.deepEqual(
       paths.slice().sort(),
@@ -95,8 +106,20 @@ test('actual npm tarball installs offline and supports CJS/ESM/individual import
       'Package inventory must be exactly the consumer contract'
     );
     const installed = path.join(directory, 'node_modules/go-numbers');
+
+    assert.deepEqual(
+      JSON.parse(fs.readFileSync(path.join(installed, 'package.json'), 'utf8')),
+      require('../scripts/package-layout').consumerManifest(),
+      'Installed consumer manifest must match its canonical generator'
+    );
+    assert.equal(
+      fs.readFileSync(path.join(installed, 'LICENSE.md'), 'utf8'),
+      fs.readFileSync(path.join(root, 'LICENSE.md'), 'utf8'),
+      'Installed licence must retain the canonical notice'
+    );
     require('../scripts/lib/check-library-readme.cjs').checkPackage(installed);
     const docs = require('../scripts/docs.js');
+
     for (const file of docs.documents) {
       assert.equal(
         fs.readFileSync(path.join(installed, file), 'utf8'),
@@ -104,12 +127,14 @@ test('actual npm tarball installs offline and supports CJS/ESM/individual import
         file
       );
     }
+
     docs.validateLinks(installed);
     docs.summary(
       fs.readFileSync(path.join(installed, 'docs/API.md'), 'utf8'),
       require(path.join(installed, 'index.js'))
     );
     const examples = require('../scripts/test-examples.js');
+
     examples.runAll(installed, directory);
     examples.checkTypes(installed);
     runNode(

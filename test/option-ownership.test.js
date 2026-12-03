@@ -28,19 +28,48 @@ const cases = [
 ];
 
 for (const spec of cases) {
+  test(`option ownership: ${spec.name} keeps outer defaults independent during a nested getter call`, () => {
+    const events = [];
+    const inner = Object.freeze({ [spec.second]: spec.secondValue });
+    const outer = Object.defineProperty({}, spec.first, {
+      get() {
+        events.push('first');
+        assert.equal(spec.call(inner), spec.configuredResult, 'nested configuration takes effect only in its call');
+
+        return spec.firstValue;
+      }
+    });
+
+    Object.defineProperty(outer, spec.second, {
+      get() {
+        events.push('second');
+
+        return undefined;
+      }
+    });
+
+    Object.freeze(outer);
+    assert.equal(spec.call(outer), spec.defaultResult, 'outer undefined option keeps its own default');
+    assert.equal(spec.call(outer), spec.defaultResult, 'a later call has the same independent defaults');
+    assert.deepEqual(events, ['first', 'second', 'first', 'second']);
+  });
+
   test(`option ownership: ${spec.name} ignores a deleted own option instead of reading its prototype`, () => {
     let inheritedReads = 0;
     const prototype = Object.defineProperty({}, spec.second, {
       get() {
         inheritedReads++;
+
         return spec.secondValue;
       }
     });
     const options = Object.create(prototype);
+
     Object.defineProperty(options, spec.first, {
       enumerable: true,
       get() {
         delete options[spec.second];
+
         return spec.firstValue;
       }
     });
@@ -63,9 +92,11 @@ for (const spec of cases) {
       },
       get(object, key, receiver) {
         if (key === spec.second) valueReads++;
+
         return Reflect.get(object, key, receiver);
       }
     });
+
     assert.equal(spec.call(options), spec.defaultResult);
     assert.equal(valueReads, 0);
   });
@@ -81,10 +112,12 @@ for (const spec of cases) {
         },
         get() {
           valueReads++;
+
           return spec.firstValue;
         }
       }
     );
+
     assert.throws(
       () => spec.call(options),
       (error) => error === sentinel
@@ -103,12 +136,14 @@ for (const spec of cases) {
         }
       );
       let caught = false;
+
       try {
         spec.call(options);
       } catch (error) {
         caught = true;
         assert.ok(Object.is(error, sentinel));
       }
+
       assert.equal(caught, true);
     }
   });
@@ -126,6 +161,7 @@ for (const spec of cases) {
           }
         }
       );
+
       assert.equal(spec.call(options), spec.defaultResult);
     }
   });
@@ -137,9 +173,11 @@ for (const spec of cases) {
           value: spec.secondValue,
           configurable: true
         });
+
         return spec.firstValue;
       }
     });
+
     Object.defineProperty(options, spec.second, { configurable: true, value: undefined });
     assert.equal(spec.call(options), spec.configuredResult);
   });
@@ -151,15 +189,18 @@ for (const spec of cases) {
       {
         ownKeys() {
           events.push('keys');
+
           return [spec.first, spec.second];
         },
         getOwnPropertyDescriptor(object, key) {
           events.push('own:' + key);
+
           return { configurable: true, enumerable: true, writable: true, value: undefined };
         },
         get(object, key, receiver) {
           assert.equal(receiver, options);
           events.push('get:' + key);
+
           return key === spec.first ? spec.firstValue : spec.secondValue;
         },
         getPrototypeOf() {
@@ -167,6 +208,7 @@ for (const spec of cases) {
         }
       }
     );
+
     assert.equal(spec.call(options), spec.configuredResult);
     assert.deepEqual(events, [
       'keys',
@@ -181,18 +223,22 @@ for (const spec of cases) {
     const options = Object.defineProperty({}, spec.first, {
       get() {
         options[spec.second] = spec.secondValue;
+
         return spec.firstValue;
       }
     });
+
     assert.equal(spec.call(options), spec.defaultResult);
     assert.equal(spec.call(options), spec.configuredResult);
   });
 
   test(`option ownership: ${spec.name} ignores a deleted unknown key without invoking its value`, () => {
     const options = {};
+
     Object.defineProperty(options, spec.first, {
       get() {
         delete options.typo;
+
         return spec.firstValue;
       }
     });

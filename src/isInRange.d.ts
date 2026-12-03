@@ -1,7 +1,7 @@
 import Numbers = require('../index.js');
 
 /**
- * Determines whether a numeric value lies within finite, ordered bounds, including both
+ * Checks whether a numeric value lies within finite, ordered bounds, including both
  * endpoints by default.
  *
  * Genuine number boxes are accepted. Unsupported checked values, `NaN` and infinities return

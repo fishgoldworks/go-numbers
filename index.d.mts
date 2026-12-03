@@ -1,6 +1,7 @@
 import Numbers = require('./index.js');
 
 export default Numbers;
+
 /**
  * The difference between `1` and the next representable number above it; not a universal
  * comparison tolerance.
@@ -9,6 +10,7 @@ export default Numbers;
  * @see docs/API.md#epsilon
  */
 export const EPSILON: typeof Numbers.EPSILON;
+
 /**
  * The largest safe integer, `9007199254740991`.
  *
@@ -16,6 +18,7 @@ export const EPSILON: typeof Numbers.EPSILON;
  * @see docs/API.md#max_safe_integer
  */
 export const MAX_SAFE_INTEGER: typeof Numbers.MAX_SAFE_INTEGER;
+
 /**
  * The smallest safe integer, `-9007199254740991`.
  *
@@ -23,6 +26,7 @@ export const MAX_SAFE_INTEGER: typeof Numbers.MAX_SAFE_INTEGER;
  * @see docs/API.md#min_safe_integer
  */
 export const MIN_SAFE_INTEGER: typeof Numbers.MIN_SAFE_INTEGER;
+
 /**
  * The largest finite positive number.
  *
@@ -30,6 +34,7 @@ export const MIN_SAFE_INTEGER: typeof Numbers.MIN_SAFE_INTEGER;
  * @see docs/API.md#max_value
  */
 export const MAX_VALUE: typeof Numbers.MAX_VALUE;
+
 /**
  * The smallest positive subnormal number, not the most negative number.
  *
@@ -37,6 +42,7 @@ export const MAX_VALUE: typeof Numbers.MAX_VALUE;
  * @see docs/API.md#min_value
  */
 export const MIN_VALUE: typeof Numbers.MIN_VALUE;
+
 /**
  * Negative infinity (`-Infinity`).
  *
@@ -44,6 +50,7 @@ export const MIN_VALUE: typeof Numbers.MIN_VALUE;
  * @see docs/API.md#negative_infinity
  */
 export const NEGATIVE_INFINITY: typeof Numbers.NEGATIVE_INFINITY;
+
 /**
  * Positive infinity (`Infinity`).
  *
@@ -51,6 +58,7 @@ export const NEGATIVE_INFINITY: typeof Numbers.NEGATIVE_INFINITY;
  * @see docs/API.md#positive_infinity
  */
 export const POSITIVE_INFINITY: typeof Numbers.POSITIVE_INFINITY;
+
 /**
  * The primitive not-a-number value (`NaN`).
  *
@@ -58,8 +66,9 @@ export const POSITIVE_INFINITY: typeof Numbers.POSITIVE_INFINITY;
  * @see docs/API.md#nan
  */
 export const NaN: typeof Numbers.NaN;
+
 /**
- * Determines whether a value is a finite integer.
+ * Checks whether a value is a finite integer.
  *
  * Values outside the safe-integer range can still be integers; use `isSafeInteger` when adjacent
  * integers must remain distinguishable. Primitive numbers and genuine `Number` boxes are
@@ -71,8 +80,9 @@ export const NaN: typeof Numbers.NaN;
  * @see docs/API.md#isintegervalue
  */
 export const isInteger: typeof Numbers.isInteger;
+
 /**
- * Determines whether a value is an integer within the safe-integer bounds.
+ * Checks whether a value is an integer within the safe-integer bounds.
  *
  * The check applies to the number already represented in memory; it cannot recover previously
  * rounded digits. Primitive numbers and genuine `Number` boxes are supported; unrelated values
@@ -84,8 +94,9 @@ export const isInteger: typeof Numbers.isInteger;
  * @see docs/API.md#issafeintegervalue
  */
 export const isSafeInteger: typeof Numbers.isSafeInteger;
+
 /**
- * Determines whether a value is a finite number.
+ * Checks whether a value is a finite number.
  *
  * `NaN` and both infinities return `false`; numeric strings are not converted. Primitive numbers
  * and genuine `Number` boxes are supported; unrelated values return `false` without conversion
@@ -96,8 +107,9 @@ export const isSafeInteger: typeof Numbers.isSafeInteger;
  * @see docs/API.md#isfinitevalue
  */
 export const isFinite: typeof Numbers.isFinite;
+
 /**
- * Determines whether a value is positive or negative infinity.
+ * Checks whether a value is positive or negative infinity.
  *
  * `NaN` and finite numbers return `false`; numeric strings are not converted. Primitive numbers
  * and genuine `Number` boxes are supported; unrelated values return `false` without conversion
@@ -109,8 +121,9 @@ export const isFinite: typeof Numbers.isFinite;
  * @see docs/API.md#isinfinitevalue
  */
 export const isInfinite: typeof Numbers.isInfinite;
+
 /**
- * Determines whether a value is primitive `NaN`.
+ * Checks whether a value is primitive `NaN`.
  *
  * Unlike the other numeric predicates, this does not unwrap `Number` boxes. Boxed `NaN` returns `false`. This follows
  * `Number.isNaN`, not the coercing global `isNaN`.
@@ -120,8 +133,9 @@ export const isInfinite: typeof Numbers.isInfinite;
  * @see docs/API.md#isnanvalue
  */
 export const isNaN: typeof Numbers.isNaN;
+
 /**
- * Determines whether a value is an even integer.
+ * Checks whether a value is an even integer.
  *
  * Both signed zeros are even. Parity describes the represented number, including unsafe integer
  * values. Primitive numbers and genuine `Number` boxes are supported; unrelated values return
@@ -132,8 +146,9 @@ export const isNaN: typeof Numbers.isNaN;
  * @see docs/API.md#isevenvalue
  */
 export const isEven: typeof Numbers.isEven;
+
 /**
- * Determines whether a value is an odd integer.
+ * Checks whether a value is an odd integer.
  *
  * Negative odd integers are supported. Fractions, non-finite values and both signed zeros return
  * `false`. Primitive numbers and genuine `Number` boxes are supported; unrelated values return
@@ -144,8 +159,9 @@ export const isEven: typeof Numbers.isEven;
  * @see docs/API.md#isoddvalue
  */
 export const isOdd: typeof Numbers.isOdd;
+
 /**
- * Determines whether a value is a number greater than zero.
+ * Checks whether a value is a number greater than zero.
  *
  * Positive infinity is accepted; both signed zeros and `NaN` return `false`. Primitive numbers
  * and genuine `Number` boxes are supported; unrelated values return `false` without conversion
@@ -156,8 +172,9 @@ export const isOdd: typeof Numbers.isOdd;
  * @see docs/API.md#ispositivevalue
  */
 export const isPositive: typeof Numbers.isPositive;
+
 /**
- * Determines whether a value is a number less than zero.
+ * Checks whether a value is a number less than zero.
  *
  * Negative infinity is accepted; both signed zeros and `NaN` return `false`. Primitive numbers
  * and genuine `Number` boxes are supported; unrelated values return `false` without conversion
@@ -168,8 +185,9 @@ export const isPositive: typeof Numbers.isPositive;
  * @see docs/API.md#isnegativevalue
  */
 export const isNegative: typeof Numbers.isNegative;
+
 /**
- * Determines whether a value is either signed zero.
+ * Checks whether a value is either signed zero.
  *
  * This is an exact zero check; use `isClose` for tolerance-based comparison. Primitive numbers
  * and genuine `Number` boxes are supported; unrelated values return `false` without conversion
@@ -180,8 +198,9 @@ export const isNegative: typeof Numbers.isNegative;
  * @see docs/API.md#iszerovalue
  */
 export const isZero: typeof Numbers.isZero;
+
 /**
- * Determines whether a value is a number greater than or equal to zero.
+ * Checks whether a value is a number greater than or equal to zero.
  *
  * Both signed zeros and positive infinity are accepted; `NaN` returns `false`. Primitive numbers
  * and genuine `Number` boxes are supported; unrelated values return `false` without conversion
@@ -192,8 +211,9 @@ export const isZero: typeof Numbers.isZero;
  * @see docs/API.md#iszeroorpositivevalue
  */
 export const isZeroOrPositive: typeof Numbers.isZeroOrPositive;
+
 /**
- * Determines whether a value is a number less than or equal to zero.
+ * Checks whether a value is a number less than or equal to zero.
  *
  * Both signed zeros and negative infinity are accepted; `NaN` returns `false`. Primitive numbers
  * and genuine `Number` boxes are supported; unrelated values return `false` without conversion
@@ -204,6 +224,7 @@ export const isZeroOrPositive: typeof Numbers.isZeroOrPositive;
  * @see docs/API.md#iszeroornegativevalue
  */
 export const isZeroOrNegative: typeof Numbers.isZeroOrNegative;
+
 /**
  * Extracts the first decimal or scientific number, or standalone `Infinity`/`NaN` token, from
  * text.
@@ -223,6 +244,7 @@ export const isZeroOrNegative: typeof Numbers.isZeroOrNegative;
  * @see docs/API.md#parsevalue-defaultvalue
  */
 export const parse: typeof Numbers.parse;
+
 /**
  * Parses an entire numeric string without trimming or accepting trailing text.
  *
@@ -241,6 +263,7 @@ export const parse: typeof Numbers.parse;
  * @see docs/API.md#parsestrictvalue-defaultvalue
  */
 export const parseStrict: typeof Numbers.parseStrict;
+
 /**
  * Returns the parsed finite number rounded down to an integer.
  *
@@ -258,6 +281,7 @@ export const parseStrict: typeof Numbers.parseStrict;
  * @see docs/API.md#getintegervalue-defaultvalue
  */
 export const getInteger: typeof Numbers.getInteger;
+
 /**
  * Returns the nonnegative fractional digits of a finite number's shortest decimal
  * representation.
@@ -276,6 +300,7 @@ export const getInteger: typeof Numbers.getInteger;
  * @see docs/API.md#getfractionvalue-defaultvalue
  */
 export const getFraction: typeof Numbers.getFraction;
+
 /**
  * Extracts the first decimal or scientific number, or standalone `Infinity`/`NaN` token, from
  * text.
@@ -294,6 +319,7 @@ export const getFraction: typeof Numbers.getFraction;
  * @see docs/API.md#parsevalue-defaultvalue
  */
 export const extractNumber: typeof Numbers.extractNumber;
+
 /**
  * Parses a complete decimal or scientific value and requires a finite result.
  *
@@ -311,6 +337,7 @@ export const extractNumber: typeof Numbers.extractNumber;
  * @see docs/API.md#parsefinitevalue-defaultvalue
  */
 export const parseFinite: typeof Numbers.parseFinite;
+
 /**
  * Parses signed decimal digits or accepts an already-represented safe integer, without
  * truncation.
@@ -330,6 +357,7 @@ export const parseFinite: typeof Numbers.parseFinite;
  * @see docs/API.md#parsesafeintegervalue-defaultvalue
  */
 export const parseSafeInteger: typeof Numbers.parseSafeInteger;
+
 /**
  * Clamps a numeric value to inclusive, finite, ordered bounds.
  *
@@ -346,8 +374,9 @@ export const parseSafeInteger: typeof Numbers.parseSafeInteger;
  * @see docs/API.md#clampvalue-min-max
  */
 export const clamp: typeof Numbers.clamp;
+
 /**
- * Determines whether a numeric value lies within finite, ordered bounds, including both
+ * Checks whether a numeric value lies within finite, ordered bounds, including both
  * endpoints by default.
  *
  * Genuine number boxes are accepted. Unsupported checked values, `NaN` and infinities return
@@ -366,6 +395,7 @@ export const clamp: typeof Numbers.clamp;
  * @see docs/API.md#isinrangevalue-min-max-options
  */
 export const isInRange: typeof Numbers.isInRange;
+
 /**
  * Rounds a number's shortest decimal representation to a chosen precision, with half ties toward
  * positive infinity.
@@ -384,8 +414,9 @@ export const isInRange: typeof Numbers.isInRange;
  * @see docs/API.md#roundvalue-decimalplaces
  */
 export const round: typeof Numbers.round;
+
 /**
- * Determines whether two numeric values are close under absolute or relative tolerance.
+ * Checks whether two numeric values are close under absolute or relative tolerance.
  *
  * Genuine number boxes are accepted without conversion hooks. Unsupported values return `false`.
  * Own options are validated even for equal or invalid inputs. Closeness is not transitive.
@@ -420,6 +451,7 @@ export const isClose: typeof Numbers.isClose;
  * @see docs/API.md#ceilvalue-decimalplaces
  */
 export const ceil: typeof Numbers.ceil;
+
 /**
  * Rounds a number's shortest decimal representation toward negative infinity at a chosen
  * precision.
@@ -438,6 +470,7 @@ export const ceil: typeof Numbers.ceil;
  * @see docs/API.md#floorvalue-decimalplaces
  */
 export const floor: typeof Numbers.floor;
+
 /**
  * Rounds a number to the nearest zero-origin step using decimal operands, with half ties toward
  * positive infinity.
@@ -455,6 +488,7 @@ export const floor: typeof Numbers.floor;
  * @see docs/API.md#roundtovalue-step
  */
 export const roundTo: typeof Numbers.roundTo;
+
 /**
  * Wraps a finite numeric value into the positive half-open interval `[0, modulus)`.
  *

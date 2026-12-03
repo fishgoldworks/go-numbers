@@ -3,7 +3,7 @@
 const unwrapNumber = require('./internal/unwrapNumber');
 
 /**
- * Determines whether a value is an even integer.
+ * Checks whether a value is an even integer.
  *
  * Both signed zeros are even. Parity describes the represented number, including unsafe integer
  * values. Primitive numbers and genuine `Number` boxes are supported; unrelated values return
@@ -18,6 +18,7 @@ const unwrapNumber = require('./internal/unwrapNumber');
  */
 function isEven(value) {
   const number = unwrapNumber(value);
+
   return Number.isInteger(number) && number % 2 === 0;
 }
 

@@ -24,10 +24,12 @@ if (numbers.isInteger(input)) {
   // @ts-expect-error a true result can be a Number object, not a primitive number
   const unsafeNarrowing: number = input;
 }
+
 // @ts-expect-error an omitted fallback leaves undefined in the result
 const mustHandleFailure: number = numbers.getFraction(input);
 // @ts-expect-error a null fallback cannot be treated as a guaranteed number
 const mustHandleNull: number = numbers.parseStrict(input, null);
+
 // @ts-expect-error random generation is outside this package
 numbers.randomInt(5);
 // @ts-expect-error arbitrary private helpers are not public package paths
@@ -64,6 +66,7 @@ const aliasCheck: typeof numbers.parse = extractNumber;
 const invalidFiniteNarrowing: number = parseFinite(Infinity, null);
 // @ts-expect-error safe-integer parsers can reject a primitive number (fractions)
 const invalidIntegerNarrowing: number = parseSafeInteger(1.5, null);
+
 // @ts-expect-error arithmetic does not accept numeric strings
 clamp('1', 0, 2);
 // @ts-expect-error rounding is not a string parser
@@ -94,6 +97,7 @@ const boxedNew: number[] = [
   roundTo(new Number(0.15), new Number(0.1)),
   modulo(new Number(-1), new Number(5))
 ];
+
 // @ts-expect-error step is required
 roundTo(1);
 // @ts-expect-error modulus is required

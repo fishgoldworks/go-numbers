@@ -24,18 +24,25 @@ const isZero: boolean = numbers.isZero(input);
 const isZeroOrPositive: boolean = numbers.isZeroOrPositive(input);
 const isZeroOrNegative: boolean = numbers.isZeroOrNegative(input);
 const parse = numbers.parse(input, fallback);
+
 type parseResult = Assert<Equal<typeof parse, number | typeof fallback>>;
 const parseStrict = numbers.parseStrict(input, fallback);
+
 type parseStrictResult = Assert<Equal<typeof parseStrict, number | typeof fallback>>;
 const extractNumber = numbers.extractNumber(input, fallback);
+
 type extractNumberResult = Assert<Equal<typeof extractNumber, number | typeof fallback>>;
 const parseFinite = numbers.parseFinite(input, fallback);
+
 type parseFiniteResult = Assert<Equal<typeof parseFinite, number | typeof fallback>>;
 const parseSafeInteger = numbers.parseSafeInteger(input, fallback);
+
 type parseSafeIntegerResult = Assert<Equal<typeof parseSafeInteger, number | typeof fallback>>;
 const getInteger = numbers.getInteger(input, fallback);
+
 type getIntegerResult = Assert<Equal<typeof getInteger, number | typeof fallback>>;
 const getFraction = numbers.getFraction(input, fallback);
+
 type getFractionResult = Assert<Equal<typeof getFraction, number | typeof fallback>>;
 const clamp: number = numbers.clamp(box, 0, 2);
 const rangeOptions: RangeOptions = { includeMin: undefined, includeMax: true };
@@ -58,8 +65,10 @@ const constants: number[] = [
   numbers.NaN
 ];
 const focused = parseFiniteLeaf(input, null);
+
 type Focused = Assert<Equal<typeof focused, number | null>>;
 const aliased = legacyParse(input, null);
+
 type Aliased = Assert<Equal<typeof aliased, number | null>>;
 type Alias = Assert<Equal<typeof legacyParse, typeof numbers.parse>>;
 type RootAlias = Assert<Equal<typeof rootAlias, typeof numbers>>;

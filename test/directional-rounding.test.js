@@ -7,6 +7,7 @@ const numbers = require('..');
 
 function call(name, ...args) {
   assert.equal(typeof numbers[name], 'function', `${name} must be exported`);
+
   return numbers[name](...args);
 }
 
@@ -47,6 +48,7 @@ const cases = [
   [12.34, 20, 12.34, 12.34],
   [1e21, -2, 1e21, 1e21]
 ];
+
 for (const [value, precision, ceiled, floored] of cases) {
   for (const [name, expected] of [
     ['ceil', ceiled],
@@ -57,41 +59,53 @@ for (const [value, precision, ceiled, floored] of cases) {
     });
   }
 }
+
 for (const name of ['ceil', 'floor']) {
   test(`${name} defaults precision, accepts genuine boxes and never coerces unrelated values`, () => {
+    let reads = 0;
+
     assert.equal(call(name, 1.2), name === 'ceil' ? 2 : 1);
     assert.equal(call(name, 1.2, undefined), name === 'ceil' ? 2 : 1);
     for (const value of [new Number(1.2), vm.runInNewContext('new Number(1.2)')]) {
       Object.defineProperty(value, Symbol.toPrimitive, {
         get() {
+          reads++;
           throw new Error('coercion');
         }
       });
       assert.equal(call(name, value, 1), 1.2);
     }
+
     const proxy = new Proxy(
       {},
       {
         get() {
+          reads++;
           throw new Error('proxy');
         }
       }
     );
     const revoked = Proxy.revocable(new Number(1), {});
+
     revoked.revoke();
     for (const value of [undefined, null, false, '1.2', 1n, Symbol(), {}, [], proxy, revoked.proxy]) {
       assert.throws(() => call(name, value), TypeError);
     }
+
+    assert.equal(reads, 0, 'numeric inputs and rejected proxies must remain unread');
   });
+
   test(`${name} validates precision before accepting special values`, () => {
     for (const value of [0, Infinity, NaN]) {
       for (const precision of ['2', null, 2n, new Number(2), Symbol(), {}]) {
         assert.throws(() => call(name, value, precision), TypeError);
       }
+
       for (const precision of [0.5, -309, 325, NaN, Infinity, -Infinity]) {
         assert.throws(() => call(name, value, precision), RangeError);
       }
     }
+
     assert.equal(call(name, 5, -0), 5);
   });
 }

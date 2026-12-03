@@ -25,9 +25,17 @@ const scanNumber = require('./internal/scanNumber');
  */
 function parseStrict(value, defaultValue) {
   const input = toParseInput(value);
-  if (typeof input === 'number') return input;
-  if (typeof input !== 'string') return defaultValue;
+
+  if (typeof input === 'number') {
+    return input;
+  }
+
+  if (typeof input !== 'string') {
+    return defaultValue;
+  }
+
   const number = scanNumber(input, true);
+
   return number === undefined ? defaultValue : number;
 }
 

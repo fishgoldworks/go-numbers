@@ -8,16 +8,19 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { withPackedPackage } = require('./package-consumer.js');
 let esbuild;
+
 try {
   esbuild = require('esbuild');
 } catch (error) {
   throw new Error('Bundle verification requires esbuild 0.25.5. Run: npm ci', { cause: error });
 }
+
 assert.equal(esbuild.version, '0.25.5', 'Use the documented bundler version for reproducible results.');
 
 withPackedPackage(({ directory }) => {
   function bundle(label, source, scope = {}) {
     const entry = path.join(directory, 'entry.mjs');
+
     fs.writeFileSync(entry, source);
     const result = esbuild.buildSync({
       absWorkingDir: directory,
@@ -34,34 +37,45 @@ withPackedPackage(({ directory }) => {
       logLevel: 'silent'
     });
     const code = result.outputFiles[0].text;
+
     vm.runInNewContext(code, scope, { filename: `${label}.js`, timeout: 5000 });
     const retained = new Set();
+
     for (const output of Object.values(result.metafile.outputs)) {
       for (const [file, info] of Object.entries(output.inputs)) {
         const normal = file.replaceAll('\\', '/');
         const prefix = 'node_modules/go-numbers/';
         const offset = normal.indexOf(prefix);
+
         if (offset >= 0 && info.bytesInOutput > 0) retained.add(normal.slice(offset + prefix.length));
       }
     }
+
     console.log(`${label}: ${Buffer.byteLength(code)} bytes; ${[...retained].join(', ')}`);
+
     return { api: scope.Consumer, retained };
   }
+
   const allowedClamp = new Set(['src/clamp.js', 'src/internal/unwrapNumber.js', 'src/internal/checkBounds.js']);
+
   for (const [label, source] of [
     ['root named clamp', "export { clamp as operation } from 'go-numbers';"],
     ['leaf clamp', "export { default as operation } from 'go-numbers/clamp';"],
     ['named leaf clamp', "export { clamp as operation } from 'go-numbers/clamp';"]
   ]) {
     const result = bundle(label, source);
+
     assert.equal(result.api.operation(150, 0, 100), 100);
     assert.ok(result.retained.has('src/clamp.js'));
     for (const file of result.retained) {
       if (file.startsWith('src/')) assert.ok(allowedClamp.has(file), `Unrelated module retained: ${file}`);
     }
+
     assert.equal(result.retained.has('index.js'), false);
   }
+
   const constant = bundle('root constant', "export { EPSILON } from 'go-numbers';");
+
   assert.equal(constant.api.EPSILON, Number.EPSILON);
   assert.equal(
     [...constant.retained].some((file) => file.startsWith('src/')),
@@ -69,6 +83,7 @@ withPackedPackage(({ directory }) => {
   );
 
   const aggregate = bundle('default aggregate', "import Numbers from 'go-numbers'; export default Numbers;");
+
   assert.ok(aggregate.retained.has('src/Numbers.js'));
   assert.equal(aggregate.api.default.roundTo(0.15, 0.1), 0.2);
   assert.equal(aggregate.api.default.modulo(-1, 5), 4);
@@ -81,6 +96,7 @@ withPackedPackage(({ directory }) => {
         export const results = [ceil(1.1, 2), floor(.29, 2), roundTo(.15, .1), modulo(-1, 5)];
     `
   );
+
   assert.equal(identity.api.same, true);
   assert.deepEqual(Array.from(identity.api.results), [1.1, 0.29, 0.2, 4]);
   const hiddenGlobals = bundle(
@@ -88,8 +104,10 @@ withPackedPackage(({ directory }) => {
     "export { parseStrict, parse, extractNumber, getInteger, getFraction } from 'go-numbers';",
     { BigInt: undefined, BigInt64Array: undefined, BigUint64Array: undefined }
   );
+
   for (const name of ['parseStrict', 'parse', 'extractNumber', 'getInteger', 'getFraction']) {
     const value = Object(9007199254740993n);
+
     Object.defineProperty(value, 'toString', {
       get() {
         return assert.fail('BigInt conversion hook');
@@ -98,6 +116,7 @@ withPackedPackage(({ directory }) => {
     assert.equal(hiddenGlobals.api[name](value, null), null);
     assert.equal(hiddenGlobals.api[name](Object(9007199254740993n), null), null);
   }
+
   assert.equal(hiddenGlobals.api.parseStrict({ toString: () => '12.5' }), 12.5);
   console.log('PASS: packed browser-targeted bundles execute and exclude unrelated runtime modules.');
 });

@@ -1,4 +1,5 @@
 'use strict';
+
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const fs = require('node:fs');
@@ -18,6 +19,7 @@ test('comparison option errors identify their own allowed keys', () => {
 });
 test('unknown symbol keys have useful diagnostics without reading their values', () => {
   const options = {};
+
   Object.defineProperty(options, Symbol('mistyped'), {
     get() {
       throw new Error('must not read');
@@ -30,6 +32,7 @@ test('unknown symbol keys have useful diagnostics without reading their values',
 });
 test('unknown string keys are escaped, and unknown property getters are never called', () => {
   const options = {};
+
   Object.defineProperty(options, 'bad\n"key', {
     get() {
       throw new Error('must not read');
@@ -49,10 +52,12 @@ test('inherited options remain ignored and extra own properties remain rejected'
   assert.equal(numbers.isInRange(10, 0, 10, new RangeConfig()), true);
   assert.equal(numbers.isInRange(10, 0, 10, Object.assign(Object.create(null), { includeMax: false })), false);
   const options = { includeMax: false, unrelated: true };
+
   assert.throws(() => numbers.isInRange(5, 0, 10, options), /Unknown option "unrelated"/);
 });
 test('ESM named entry re-exports each leaf directly instead of reading the aggregate', () => {
   const source = fs.readFileSync(require.resolve('../index.mjs'), 'utf8');
+
   assert.doesNotMatch(source, /import Numbers|= Numbers\./);
   assert.match(source, /export \{ default \} from '\.\/index\.js';/);
   for (const [name, value] of Object.entries(numbers)) {
@@ -64,6 +69,7 @@ test('ESM named entry re-exports each leaf directly instead of reading the aggre
 
 test('parser callback guidance prevents the map index becoming an accidental fallback', () => {
   const input = ['10', 'bad', '30'];
+
   assert.deepEqual(input.map(numbers.parseFinite), [10, 1, 30]);
   assert.deepEqual(input.map(numbers.parseSafeInteger), [10, 1, 30]);
   assert.deepEqual(
@@ -77,6 +83,7 @@ test('parser callback guidance prevents the map index becoming an accidental fal
 });
 test('rounding callback guidance prevents the map index changing the requested precision', () => {
   const input = [1.234, 1.234, 1.234];
+
   assert.deepEqual(input.map(numbers.round), [1, 1.2, 1.23]);
   assert.deepEqual(
     input.map((value) => numbers.round(value, 2)),

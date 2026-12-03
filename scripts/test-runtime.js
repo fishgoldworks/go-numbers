@@ -1,4 +1,5 @@
 'use strict';
+
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -8,6 +9,7 @@ const esm = process.env.NODE_ESM_BIN;
 const node13 = process.env.NODE13_BIN;
 const esm13 = process.env.NODE13_ESM_BIN;
 const esm13Unflagged = process.env.NODE13_UNFLAGGED_ESM_BIN;
+
 if (!node8 || !esm || !esm13 || !esm13Unflagged)
   throw new Error(
     'Set NODE8_BIN to Node 8.0.0 and NODE_ESM_BIN to Node 12.17.0 plus NODE13_ESM_BIN to Node 13.2.0 and NODE13_UNFLAGGED_ESM_BIN to Node 13.7.0 for exact consumer-floor verification.'
@@ -26,6 +28,7 @@ withPackedPackage(({ directory }) => {
   ]) {
     for (const executable of executables) process.stdout.write(run(executable, [file], directory));
   }
+
   for (const file of ['commonjs.cjs', 'module.mjs'])
     process.stdout.write(run(esm13, ['--experimental-conditional-exports', file], directory));
 });

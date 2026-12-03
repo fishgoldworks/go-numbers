@@ -16,10 +16,12 @@ const tag = Symbol.toStringTag;
 const toPrimitive = Symbol.toPrimitive;
 const sentinel = new Error('caller hook');
 let calls = 0;
+
 function forbidden() {
   calls++;
   throw sentinel;
 }
+
 const boxes = [new Number(12.5), new String('12.5')];
 const foreign = vm.runInNewContext(`({number: new Number(12.5), string: new String('12.5'), bigint: Object(12n)})`);
 const retainedBigInts = [
@@ -27,6 +29,7 @@ const retainedBigInts = [
   foreign.bigint,
   Object.setPrototypeOf(Object(nativeBigInt('9007199254740993')), null)
 ];
+
 for (const value of [...boxes, foreign.number, foreign.string, ...retainedBigInts]) {
   Object.defineProperties(value, {
     [tag]: { get: forbidden },
@@ -35,18 +38,25 @@ for (const value of [...boxes, foreign.number, foreign.string, ...retainedBigInt
     toString: { get: forbidden }
   });
 }
+
 const inheritedTag = Object.create(null);
+
 Object.defineProperty(inheritedTag, tag, { get: forbidden });
 const taggedObject = Object.create(inheritedTag);
+
 taggedObject.toString = function () {
   assert.equal(this, taggedObject);
+
   return '12.5';
 };
+
 const ownTagObject = { toString: () => '12.5' };
+
 Object.defineProperty(ownTagObject, tag, { get: forbidden });
 const fakeNumber = { [tag]: 'Number', valueOf: forbidden, toString: forbidden, [toPrimitive]: forbidden };
 const trapped = new Proxy({}, { get: forbidden, getPrototypeOf: forbidden });
 const revocable = Proxy.revocable({}, {});
+
 revocable.revoke();
 const fallback = Object.freeze({ missing: true });
 
@@ -58,33 +68,46 @@ function removeCapabilities() {
     nativeBigInt.prototype.toString = undefined;
     global.BigInt = undefined;
   }
-  if (profile === 'inherited-bigint-converters') {
+
+  if (['inherited-bigint-converters', 'brand-fallback-combined'].includes(profile)) {
     delete nativeBigInt.prototype.valueOf;
     delete nativeBigInt.prototype.toString;
   }
+
   if (profile === 'bigint-converter-accessors') {
     for (const name of ['valueOf', 'toString']) {
       Object.defineProperty(nativeBigInt.prototype, name, { get: forbidden });
     }
   }
+
   if (profile === 'no-bigint-brand') {
     for (const name of ['valueOf', 'toString', 'toLocaleString']) delete nativeBigInt.prototype[name];
   }
-  if (['no-bigint', 'no-bigint-null', 'combined', 'after-import'].includes(profile)) {
+
+  if (['no-bigint', 'no-bigint-null', 'combined', 'brand-fallback-combined', 'after-import'].includes(profile)) {
     global.BigInt = profile === 'no-bigint-null' ? null : undefined;
   }
-  if (['no-symbol', 'combined'].includes(profile)) global.Symbol = undefined;
-  if (['no-proxy', 'combined'].includes(profile)) global.Proxy = undefined;
-  if (['no-collections', 'combined'].includes(profile)) {
+
+  if (['no-symbol', 'combined', 'brand-fallback-combined'].includes(profile)) {
+    global.Symbol = undefined;
+  }
+
+  if (['no-proxy', 'combined', 'brand-fallback-combined'].includes(profile)) {
+    global.Proxy = undefined;
+  }
+
+  if (['no-collections', 'combined', 'brand-fallback-combined'].includes(profile)) {
     for (const key of ['Map', 'Set', 'WeakMap', 'WeakSet']) global[key] = undefined;
   }
-  if (['no-bigint-views', 'combined'].includes(profile)) {
+
+  if (['no-bigint-views', 'combined', 'brand-fallback-combined'].includes(profile)) {
     global.BigInt64Array = undefined;
     global.BigUint64Array = undefined;
     for (const name of ['getBigInt64', 'getBigUint64', 'setBigInt64', 'setBigUint64']) {
       DataView.prototype[name] = undefined;
     }
   }
+
   if (profile === 'after-import') {
     Number.prototype.valueOf = undefined;
     String.prototype.valueOf = undefined;
@@ -97,15 +120,24 @@ function removeCapabilities() {
 }
 
 async function load() {
-  if (mode === 'root-cjs') return localRequire('./index.js');
-  if (mode === 'package-root-cjs') return localRequire('go-numbers');
+  if (mode === 'root-cjs') {
+    return localRequire('./index.js');
+  }
+
+  if (mode === 'package-root-cjs') {
+    return localRequire('go-numbers');
+  }
+
   if (mode === 'package-root-esm' || mode === 'root-esm') {
     const namespace = await import(
       mode === 'package-root-esm' ? 'go-numbers' : pathToFileURL(path.join(root, 'index.mjs')).href
     );
+
     for (const [name, value] of Object.entries(namespace.default)) assert.equal(namespace[name], value);
+
     return namespace.default;
   }
+
   const names = [
     'isInteger',
     'isSafeInteger',
@@ -136,9 +168,11 @@ async function load() {
     'modulo'
   ];
   const api = {};
+
   for (const name of names) {
     // Installed package names exercise the export map, not absolute source paths.
     let specifier = './src/' + name + '.js';
+
     if (mode === 'package-focused' || mode === 'package-focused-esm') specifier = 'go-numbers/' + name;
     if (mode === 'package-alias' || mode === 'package-alias-esm') specifier = 'go-numbers/src/' + name + '.js';
     if (mode === 'package-wrapper') specifier = './' + name + '.js';
@@ -150,21 +184,25 @@ async function load() {
       api[name] = localRequire(specifier);
     }
   }
+
   assert.equal(localRequire('./src/parseInt.js'), api.parse);
   if (mode.startsWith('package-')) {
     assert.equal(localRequire('go-numbers/src/parseInt'), api.parse);
     assert.equal((await import('go-numbers/src/parseInt.js')).default, api.parse);
   }
+
   return api;
 }
 
 (async () => {
   if (profile !== 'after-import') removeCapabilities();
   const numbers = await load();
+
   if (profile === 'after-import') {
     assert.equal(numbers.roundTo(4503599627370495, 9007199254740990), 9007199254740990);
     removeCapabilities();
   }
+
   assert.equal(numbers.isInteger(12), true);
   assert.equal(numbers.isSafeInteger(Number.MAX_SAFE_INTEGER), true);
   assert.equal(numbers.isFinite(foreign.number), true);
@@ -202,15 +240,18 @@ async function load() {
     assert.equal(numbers.parse(box, fallback), 12.5);
     assert.equal(numbers.parseFinite(box, fallback), 12.5);
   }
+
   for (const method of ['parseFinite', 'parseSafeInteger']) {
     for (const value of [...retainedBigInts, fakeNumber, trapped, revocable.proxy, ownTagObject, taggedObject]) {
       assert.equal(numbers[method](value, fallback), fallback);
     }
   }
+
   for (const value of [...retainedBigInts, fakeNumber, trapped, revocable.proxy]) {
     assert.equal(numbers.isFinite(value), false);
     assert.equal(numbers.isInteger(value), false);
   }
+
   if (profile === 'no-bigint-brand') {
     // Other operations and intrinsic Number/String unboxing passed above.
     // Without any brand intrinsic, arbitrary legacy object conversion must
@@ -219,19 +260,25 @@ async function load() {
       for (const value of [...retainedBigInts, ownTagObject, taggedObject, trapped]) {
         assert.throws(() => numbers[method](value, fallback), TypeError);
       }
+
       assert.equal(numbers[method](null, fallback), fallback);
     }
+
     assert.equal(calls, 0, 'unsupported conversion must not access hooks or tags');
     console.log(JSON.stringify({ result: 'PASS', mode, profile, callables: 27 }));
+
     return;
   }
+
   for (const method of ['parse', 'parseStrict', 'extractNumber', 'getInteger', 'getFraction']) {
     for (const primitive of [undefined, null, true, tag, nativeBigInt(12)]) {
       assert.equal(numbers[method](primitive, fallback), fallback);
     }
+
     for (const box of [...retainedBigInts, Object(nativeBigInt('9007199254740993'))])
       assert.equal(numbers[method](box, fallback), fallback);
   }
+
   assert.equal(calls, 0, 'unboxing and safe rejection must not read conversion hooks or tags');
   assert.equal(numbers.parseStrict(taggedObject, fallback), 12.5);
   assert.equal(numbers.parseStrict(ownTagObject, fallback), 12.5);
@@ -241,19 +288,23 @@ async function load() {
     {
       get(_target, property) {
         assert.equal(property, 'toString');
+
         return () => '12.5';
       },
       getPrototypeOf: forbidden
     }
   );
+
   assert.equal(numbers.parseStrict(customProxy, fallback), 12.5);
   for (const converted of [tag, nativeBigInt(12), {}]) {
     let conversions = 0;
+
     assert.equal(
       numbers.parseStrict(
         {
           toString() {
             conversions++;
+
             return converted;
           }
         },
@@ -263,6 +314,7 @@ async function load() {
     );
     assert.equal(conversions, 1);
   }
+
   assert.throws(
     () =>
       numbers.parseStrict({

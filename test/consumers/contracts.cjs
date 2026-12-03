@@ -48,6 +48,7 @@ module.exports = function assertConsumerContracts(numbers) {
     'POSITIVE_INFINITY',
     'NaN'
   ];
+
   assert.deepStrictEqual(Object.keys(numbers).sort(), names.concat(constants).sort());
   cases.forEach(function (row) {
     assert.strictEqual(typeof numbers[row[0]], 'function', row[0]);
@@ -100,6 +101,7 @@ module.exports = function assertConsumerContracts(numbers) {
       };
     }())
   `);
+
   assert.strictEqual(foreign.number instanceof Number, false);
   assert.strictEqual(foreign.string instanceof String, false);
   assert.strictEqual(numbers.isOdd(foreign.number), true);
@@ -107,6 +109,7 @@ module.exports = function assertConsumerContracts(numbers) {
   assert.strictEqual(numbers.parseStrict(foreign.string), 12.5);
   assert.strictEqual(numbers.parseFinite(foreign.string), 12.5);
   const fallback = Object.freeze({ missing: true });
+
   assert.strictEqual(numbers.parseFinite({}, fallback), fallback);
   assert.strictEqual(
     numbers.parseStrict(
@@ -123,6 +126,7 @@ module.exports = function assertConsumerContracts(numbers) {
     assert.strictEqual(numbers.parseStrict(foreign.bigint, fallback), fallback);
     assert.strictEqual(numbers.parseFinite(foreign.bigint, fallback), fallback);
   }
+
   assert.strictEqual(
     numbers.parseStrict(
       {

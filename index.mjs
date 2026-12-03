@@ -10,6 +10,7 @@ export const MIN_VALUE = Number.MIN_VALUE;
 export const NEGATIVE_INFINITY = Number.NEGATIVE_INFINITY;
 export const POSITIVE_INFINITY = Number.POSITIVE_INFINITY;
 const notANumber = Number.NaN;
+
 export { notANumber as NaN };
 
 export { default as isInteger } from './src/isInteger.js';

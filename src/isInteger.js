@@ -3,7 +3,7 @@
 const unwrapNumber = require('./internal/unwrapNumber');
 
 /**
- * Determines whether a value is a finite integer.
+ * Checks whether a value is a finite integer.
  *
  * Values outside the safe-integer range can still be integers; use `isSafeInteger` when adjacent
  * integers must remain distinguishable. Primitive numbers and genuine `Number` boxes are

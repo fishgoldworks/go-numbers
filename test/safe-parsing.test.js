@@ -4,8 +4,10 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const vm = require('node:vm');
 const numbers = require('..');
+
 function call(name, ...args) {
   assert.equal(typeof numbers[name], 'function', `${name} must be exported`);
+
   return numbers[name](...args);
 }
 
@@ -33,11 +35,13 @@ const finiteCases = [
   ['-1e-999', -0],
   ['9007199254740993', 9007199254740992]
 ];
+
 for (const [value, expected] of finiteCases) {
   test(`parseFinite accepts ${String(value)} (${typeof value})`, () => {
     assert.ok(Object.is(call('parseFinite', value, null), expected));
   });
 }
+
 const invalidFinite = [
   '',
   ' ',
@@ -85,9 +89,11 @@ const invalidFinite = [
   new Date(0),
   new Boolean(true)
 ];
+
 for (const [index, value] of invalidFinite.entries()) {
   test(`parseFinite rejects invalid case ${index} without coercion`, () => {
     const fallback = { missing: true };
+
     assert.equal(call('parseFinite', value, fallback), fallback);
   });
 }
@@ -110,11 +116,13 @@ const integerCases = [
   [-0, -0],
   [1e3, 1000]
 ];
+
 for (const [value, expected] of integerCases) {
   test(`parseSafeInteger accepts ${String(value)} (${typeof value})`, () => {
     assert.ok(Object.is(call('parseSafeInteger', value, null), expected));
   });
 }
+
 const invalidInteger = [
   ...invalidFinite,
   '24.0',
@@ -136,6 +144,7 @@ const invalidInteger = [
   Number.MIN_SAFE_INTEGER - 1,
   Number.MAX_VALUE
 ];
+
 for (const [index, value] of invalidInteger.entries()) {
   test(`parseSafeInteger rejects invalid case ${index} without truncating`, () => {
     assert.equal(call('parseSafeInteger', value, null), null);
@@ -144,6 +153,8 @@ for (const [index, value] of invalidInteger.entries()) {
 
 for (const name of ['parseFinite', 'parseSafeInteger']) {
   test(`${name} accepts genuine boxes, across realms and with hostile methods`, () => {
+    let reads = 0;
+
     for (const value of [
       new Number(24),
       new String('24'),
@@ -153,50 +164,66 @@ for (const name of ['parseFinite', 'parseSafeInteger']) {
       for (const key of ['toString', 'valueOf', Symbol.toPrimitive, Symbol.toStringTag]) {
         Object.defineProperty(value, key, {
           get() {
+            reads++;
             throw new Error('must not touch');
           }
         });
       }
+
       assert.equal(call(name, value, null), 24);
+      assert.equal(reads, 0, 'genuine box hooks must remain unread even if their errors could be caught');
     }
+
     assert.equal(call(name, new Number(Infinity), null), null);
     assert.equal(call(name, new Number(NaN), null), null);
     assert.ok(Object.is(call(name, new Number(-0)), -0));
     assert.ok(Object.is(call(name, new String('-0')), -0));
   });
+
   test(`${name} rejects spoofed boxes and proxies without reading any properties`, () => {
+    let reads = 0;
     const hostile = new Proxy(
       {},
       {
         get() {
+          reads++;
           throw new Error('get trap');
         },
         getPrototypeOf() {
+          reads++;
           throw new Error('prototype trap');
         }
       }
     );
     const revoked = Proxy.revocable(new Number(12), {});
+
     revoked.revoke();
     const fake = Object.create(Number.prototype);
     const fakeString = Object.create(String.prototype);
+
     for (const value of [hostile, revoked.proxy, fake, fakeString, new Proxy(new Number(12), {})]) {
       assert.equal(call(name, value, null), null);
     }
+
+    assert.equal(reads, 0, 'rejected inputs must remain unread even if their errors could be caught');
     let calls = 0;
     const convertible = {
       toString() {
         calls++;
+
         return '24';
       },
       valueOf() {
         calls++;
+
         return 24;
       }
     };
+
     assert.equal(call(name, convertible, null), null);
     assert.equal(calls, 0);
   });
+
   test(`${name} preserves every fallback by identity and defaults to undefined`, () => {
     assert.equal(call(name, 'invalid'), undefined);
     for (const fallback of [
@@ -216,8 +243,10 @@ for (const name of ['parseFinite', 'parseSafeInteger']) {
     ]) {
       assert.ok(Object.is(call(name, 'invalid', fallback), fallback));
     }
+
     assert.equal(call(name, '24', {}), 24);
   });
+
   test(`${name} handles long valid/invalid input without rescanning suffixes`, { timeout: 3000 }, () => {
     assert.equal(call(name, '0'.repeat(250000) + '24'), 24);
     assert.equal(call(name, '1'.repeat(250000), null), null);
@@ -238,6 +267,7 @@ test('extractNumber is exactly the existing parser, including its fallback and o
     42
   );
   const fallback = { missing: true };
+
   assert.equal(numbers.extractNumber('invalid', fallback), fallback);
   assert.ok(Number.isNaN(numbers.extractNumber('NaN', null)));
   assert.equal(numbers.extractNumber('Infinity', null), Infinity);
@@ -249,6 +279,7 @@ test('new strict parsers do not change the legacy object-conversion contract', (
       return '24';
     }
   };
+
   assert.equal(numbers.parseStrict(value), 24);
   assert.equal(numbers.parse(value), 24);
   assert.equal(call('parseFinite', value, null), null);
@@ -259,11 +290,13 @@ test('new strict parsers do not change the legacy object-conversion contract', (
 
 test('parseSafeInteger agrees with exact BigInt bounds for generated signed integer strings', () => {
   let seed = 0x12345678;
+
   for (let i = 0; i < 5000; i++) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     const integer = (BigInt(seed) << BigInt(i % 32)) * (i % 2 ? -1n : 1n);
     const text = integer < 0n ? '-000' + -integer : '+000' + integer;
     const expected = integer >= -9007199254740991n && integer <= 9007199254740991n ? Number(integer) : null;
+
     assert.equal(call('parseSafeInteger', text, null), expected, text);
   }
 });

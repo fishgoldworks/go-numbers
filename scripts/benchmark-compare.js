@@ -12,25 +12,48 @@ const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
 const loadApi = require('./lib/load-api');
 const argv = process.argv.slice(2);
+
 function argument(name, fallback) {
   const i = argv.indexOf(name);
+
   return i < 0 ? fallback : argv[i + 1];
 }
+
 function median(values) {
   const sorted = [...values].sort((a, b) => a - b);
+
   return sorted[Math.floor(sorted.length / 2)];
 }
 
 function resultToken(value) {
-  if (value === undefined) return 'u';
-  if (value === null) return 'l';
-  if (typeof value === 'boolean') return value ? 'b:1' : 'b:0';
+  if (value === undefined) {
+    return 'u';
+  }
+
+  if (value === null) {
+    return 'l';
+  }
+
+  if (typeof value === 'boolean') {
+    return value ? 'b:1' : 'b:0';
+  }
+
   if (typeof value === 'number') {
-    if (Number.isNaN(value)) return 'n:NaN';
-    if (Object.is(value, -0)) return 'n:-0';
+    if (Number.isNaN(value)) {
+      return 'n:NaN';
+    }
+
+    if (Object.is(value, -0)) {
+      return 'n:-0';
+    }
+
     return `n:${String(value)}`;
   }
-  if (typeof value === 'string') return `s:${value.length}:${value}`;
+
+  if (typeof value === 'string') {
+    return `s:${value.length}:${value}`;
+  }
+
   throw new TypeError(`Benchmark callbacks must return number-like primitive values; received ${typeof value}.`);
 }
 
@@ -39,40 +62,52 @@ if (argv[0] === '--verify-worker') {
   const n = loadApi(root);
   const cases = require('../benchmarks/comparison-cases')(n);
   const results = [];
+
   for (const [name, iterations, callback] of cases) {
     const digest = createHash('sha256');
+
     for (let i = 0; i < iterations; i++) digest.update(resultToken(callback(i)) + '\0');
     results.push({ name, iterations, resultDigest: digest.digest('hex') });
   }
+
   console.log(JSON.stringify({ version: require(path.join(root, 'package.json')).version, results }));
 } else if (argv[0] === '--worker') {
   const root = path.resolve(argv[1]);
   const n = loadApi(root);
   const cases = require('../benchmarks/comparison-cases')(n);
   let sink = 0;
+
   function consume(value) {
     sink = (Math.imul(sink, 31) + (value | 0)) | 0;
   }
+
   const results = [];
+
   for (const [name, iterations, callback] of cases) {
     for (let i = 0; i < Math.min(15000, iterations); i++) consume(callback(i));
     const samples = [];
+
     for (let sample = 0; sample < 3; sample++) {
       const start = performance.now();
+
       for (let i = 0; i < iterations; i++) consume(callback(i));
       samples.push(((performance.now() - start) * 1e6) / iterations);
     }
+
     results.push({ name, iterations, samples, ns: median(samples) });
   }
+
   console.log(JSON.stringify({ version: require(path.join(root, 'package.json')).version, results, sink }));
 } else {
   const baseline = argument('--baseline');
+
   if (!baseline)
     throw new Error(
       'Usage: node scripts/benchmark-compare.js --baseline <original-directory> [--candidate <directory>] [--rounds 7] [--output results.json]'
     );
   const candidate = argument('--candidate', path.resolve(__dirname, '..'));
   const rounds = Number(argument('--rounds', '7'));
+
   assert.ok(Number.isInteger(rounds) && rounds > 0);
   function runWorker(mode, location) {
     const p = spawnSync(process.execPath, [__filename, mode, path.resolve(location)], {
@@ -80,14 +115,18 @@ if (argv[0] === '--verify-worker') {
       timeout: 120000,
       maxBuffer: 8 * 1024 * 1024
     });
+
     assert.ifError(p.error);
     assert.equal(p.status, 0, p.stderr);
+
     return JSON.parse(p.stdout);
   }
+
   const verification = {
     baseline: runWorker('--verify-worker', baseline),
     candidate: runWorker('--verify-worker', candidate)
   };
+
   assert.equal(
     verification.baseline.results.length,
     verification.candidate.results.length,
@@ -96,13 +135,17 @@ if (argv[0] === '--verify-worker') {
   for (let index = 0; index < verification.baseline.results.length; index++) {
     const before = verification.baseline.results[index];
     const after = verification.candidate.results[index];
+
     assert.equal(after.name, before.name, 'Benchmark case names must agree');
     assert.equal(after.iterations, before.iterations, `Iteration count must agree for ${before.name}`);
     assert.equal(after.resultDigest, before.resultDigest, `Observable results must agree for ${before.name}`);
   }
+
   const trials = [];
+
   for (let i = 0; i < rounds; i++) {
     const trial = {};
+
     for (const [label, location] of i % 2
       ? [
           ['candidate', candidate],
@@ -114,15 +157,18 @@ if (argv[0] === '--verify-worker') {
         ]) {
       trial[label] = runWorker('--worker', location);
     }
+
     assert.equal(trial.baseline.sink, trial.candidate.sink, 'The timed-loop sink must agree');
     trials.push(trial);
     process.stderr.write(`Finished paired trial ${i + 1}/${rounds}\n`);
   }
+
   const rows = trials[0].baseline.results.map((item, index) => {
     const before = trials.map((t) => t.baseline.results[index].ns);
     const after = trials.map((t) => t.candidate.results[index].ns);
     const b = median(before),
       a = median(after);
+
     return {
       name: item.name,
       beforeNs: b,
@@ -148,6 +194,7 @@ if (argv[0] === '--verify-worker') {
     trials
   };
   const output = argument('--output');
+
   if (output) fs.writeFileSync(path.resolve(output), JSON.stringify(report, null, 2) + '\n');
   console.log('Workload'.padEnd(47), 'Before ns'.padStart(10), 'After ns'.padStart(10), 'Speedup'.padStart(9));
   for (const r of rows)

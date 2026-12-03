@@ -53,29 +53,45 @@ const operations = [
   { name: 'modulo', run: (value) => n.modulo(value, 5), expected: 3, reject: TypeError }
 ];
 const foreignContext = vm.createContext({});
+
 function poisonBox(box) {
+  let reads = 0;
+
   for (const key of ['toString', 'valueOf', 'constructor', Symbol.toPrimitive, Symbol.toStringTag]) {
     Object.defineProperty(box, key, {
       get() {
+        reads++;
         throw new Error(`Box hook ${String(key)} must not run`);
       }
     });
   }
-  return Object.freeze(box);
+
+  return {
+    value: Object.freeze(box),
+    get reads() {
+      return reads;
+    }
+  };
 }
+
 const representations = [
   ['Number subclass', () => new (class NumericBox extends Number {})(3)],
   ['null prototype Number', () => Object.setPrototypeOf(new Number(3), null)],
   ['foreign Number', () => vm.runInContext('new Number(3)', foreignContext)],
   ['changed prototype Number', () => Object.setPrototypeOf(new Number(3), String.prototype)]
 ];
+
 for (const { name, run, expected } of operations) {
   for (const [label, make] of representations) {
     test(`${name} input: ${label} uses its internal numeric value, without reading hooks`, () => {
-      assert.equal(run(poisonBox(make())), name === 'isNaN' ? false : expected);
+      const guarded = poisonBox(make());
+
+      assert.equal(run(guarded.value), name === 'isNaN' ? false : expected);
+      assert.equal(guarded.reads, 0, 'genuine box hooks must remain unread even if their errors could be caught');
     });
   }
 }
+
 const fallbackFactories = [
   ['undefined', () => undefined],
   ['null', () => null],
@@ -112,26 +128,33 @@ const fallbackFactories = [
     'revoked proxy',
     () => {
       const revocable = Proxy.revocable({}, {});
+
       revocable.revoke();
+
       return revocable.proxy;
     }
   ]
 ];
+
 for (const name of converters) {
   for (const [label, make] of fallbackFactories) {
     test(`${name} fallback: preserves ${label} identity and never evaluates it`, () => {
       const fallback = make();
+
       for (const invalid of ['', null, undefined, true, false, 1n]) {
         assert.ok(Object.is(n[name](invalid, fallback), fallback));
       }
+
       assert.equal(n[name]('3', fallback), name === 'getFraction' ? 0 : 3);
     });
   }
+
   test(`${name} fallback: explicit undefined and omission behave identically`, () => {
     assert.equal(n[name]('no numeric input'), undefined);
     assert.equal(n[name]('no numeric input', undefined), undefined);
   });
 }
+
 const errorValues = [
   new Error('conversion failure'),
   undefined,
@@ -143,16 +166,20 @@ const errorValues = [
   Symbol('conversion'),
   Object.freeze({ reason: 'conversion' })
 ];
+
 function expectExactThrow(operation, value) {
   let thrown = false;
+
   try {
     operation();
   } catch (error) {
     thrown = true;
     assert.ok(Object.is(error, value));
   }
+
   assert.equal(thrown, true);
 }
+
 for (const name of legacyConverters) {
   test(`${name} conversion: propagates primitive and object exceptions from explicitly invoked hooks`, () => {
     for (const thrown of errorValues) {
@@ -190,6 +217,7 @@ for (const name of legacyConverters) {
         calls++;
         assert.equal(receiver, input);
         assert.deepEqual(args, []);
+
         return '3';
       },
       get() {
@@ -199,9 +227,11 @@ for (const name of legacyConverters) {
     const input = {
       get toString() {
         gets++;
+
         return method;
       }
     };
+
     assert.equal(n[name](input), name === 'getFraction' ? 0 : 3);
     assert.equal(gets, 1);
     assert.equal(calls, 1);
@@ -210,7 +240,9 @@ for (const name of legacyConverters) {
     const fail = () => {
       throw new Error('must not fall through to valueOf');
     };
+
     const fallback = Object.freeze({ missing: true });
+
     for (const returned of [
       true,
       undefined,
@@ -233,9 +265,12 @@ for (const name of legacyConverters) {
         valueOf: fail,
         [Symbol.toPrimitive]: fail
       };
+
       assert.equal(n[name](value, fallback), fallback);
     }
+
     const value = Object.assign(Object.create(null), { valueOf: fail });
+
     assert.equal(n[name](value, fallback), fallback);
   });
   test(`${name} conversion: proxies around genuine boxes are not treated as intrinsic boxes`, () => {
@@ -245,17 +280,21 @@ for (const name of legacyConverters) {
       get(_target, property) {
         assert.equal(property, 'toString');
         gets++;
+
         return function () {
           assert.equal(this, proxy);
           calls++;
+
           return '3';
         };
       }
     });
+
     assert.equal(n[name](proxy), name === 'getFraction' ? 0 : 3);
     assert.equal(gets, 1);
     assert.equal(calls, 1);
     const revoked = Proxy.revocable(new Number(3), {});
+
     revoked.revoke();
     assert.throws(() => n[name](revoked.proxy, null), TypeError);
   });
@@ -270,6 +309,7 @@ for (const name of legacyConverters) {
     }
   });
 }
+
 for (const name of [
   'parse',
   'extractNumber',
@@ -286,9 +326,16 @@ for (const name of [
       vm.runInContext('new String("3")', foreignContext),
       Object.setPrototypeOf(new String('3'), Number.prototype)
     ];
-    for (const box of boxes) assert.equal(n[name](poisonBox(box)), name === 'getFraction' ? 0 : 3);
+
+    for (const box of boxes) {
+      const guarded = poisonBox(box);
+
+      assert.equal(n[name](guarded.value), name === 'getFraction' ? 0 : 3);
+      assert.equal(guarded.reads, 0, 'genuine String hooks must remain unread even if their errors could be caught');
+    }
   });
 }
+
 const rejectors = operations.filter((operation) => !legacyConverters.includes(operation.name));
 const mismatches = [
   ['foreign Array', () => vm.runInContext('[3]', foreignContext)],
@@ -305,18 +352,23 @@ const mismatches = [
     'revoked Number proxy',
     () => {
       const proxy = Proxy.revocable(new Number(3), {});
+
       proxy.revoke();
+
       return proxy.proxy;
     }
   ]
 ];
+
 for (const { name, run, reject } of rejectors) {
   test(`${name} input: unsupported structural lookalikes cannot masquerade as numbers`, () => {
     for (const [label, make] of mismatches) {
       const value = make();
+
       if (reject === TypeError) assert.throws(() => run(value), TypeError, label);
       else assert.equal(run(value), reject, label);
     }
+
     let reads = 0;
     const value = new Proxy(
       {},
@@ -335,11 +387,13 @@ for (const { name, run, reject } of rejectors) {
         }
       }
     );
+
     if (reject === TypeError) assert.throws(() => run(value), TypeError);
     else assert.equal(run(value), reject);
     assert.equal(reads, 0);
   });
 }
+
 for (const name of ['round', 'ceil', 'floor']) {
   test(`${name} configuration: precision errors take precedence over invalid or special values`, () => {
     for (const checked of [undefined, null, '1', NaN, Infinity, 0, -0]) {
@@ -349,12 +403,14 @@ for (const name of ['round', 'ceil', 'floor']) {
           message: 'decimalPlaces must be a primitive number.'
         });
       }
+
       for (const precision of [-309, 325, 0.5, Number.MIN_VALUE, NaN, Infinity]) {
         assert.throws(() => n[name](checked, precision), RangeError);
       }
     }
   });
 }
+
 for (const [name, parameter] of [
   ['roundTo', 'step'],
   ['modulo', 'modulus']
@@ -374,6 +430,7 @@ for (const [name, parameter] of [
     }
   });
 }
+
 test('captured Number/String unboxing intrinsics resist later prototype replacement in an isolated process', () => {
   const result = spawnSync(
     process.execPath,
@@ -397,6 +454,7 @@ test('captured Number/String unboxing intrinsics resist later prototype replacem
     ],
     { encoding: 'utf8', timeout: 5000 }
   );
+
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
 });

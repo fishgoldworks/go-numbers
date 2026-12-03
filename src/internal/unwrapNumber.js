@@ -5,15 +5,21 @@
 const numberValueOf = Function.prototype.call.bind(Number.prototype.valueOf);
 
 /**
- * Return a primitive number (including NaN), or undefined for a non-number.
+ * Returns a primitive number (including `NaN`), or `undefined` for a non-number.
  * The primitive path allocates nothing. Intrinsic unboxing works across realms
- * and never invokes the value's getters, valueOf, or Symbol.toPrimitive.
+ * and never invokes the value's getters, `valueOf`, or `Symbol.toPrimitive`.
  * @param {unknown} value
  * @returns {number | undefined}
  */
 function unwrapNumber(value) {
-  if (typeof value === 'number') return value;
-  if (value === null || typeof value !== 'object') return undefined;
+  if (typeof value === 'number') {
+    return value;
+  }
+
+  if (value === null || typeof value !== 'object') {
+    return undefined;
+  }
+
   try {
     return numberValueOf(value);
   } catch (error) {

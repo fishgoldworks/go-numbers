@@ -44,16 +44,20 @@ const values = [
   ['-Infinity', -Infinity],
   ['NaN', NaN]
 ];
+
 for (const [name, expected] of Object.entries(reference)) {
   for (const [label, number] of values) {
     test(`${name}: primitive ${label}`, () => {
       assert.equal(require('..')[name](number), expected(number));
     });
+
     test(`${name}: boxed ${label}`, () => {
       assert.equal(require('..')[name](new Number(number)), name === 'isNaN' ? false : expected(number));
     });
+
     test(`${name}: cross-realm boxed ${label}`, () => {
       const boxed = vm.runInNewContext('new Number(value)', { value: number });
+
       assert.equal(require('..')[name](boxed), name === 'isNaN' ? false : expected(number));
     });
   }
@@ -81,41 +85,75 @@ const unsupported = [
   ['fake box', Object.create(Number.prototype)],
   ['boxed boolean', new Boolean(true)]
 ];
+
 for (const name of Object.keys(reference)) {
   for (const [label, value] of unsupported) {
     test(`${name}: rejects ${label}`, () => assert.equal(require('..')[name](value), false));
   }
+
   test(`${name}: does not call user coercion hooks or inspect toStringTag`, () => {
+    let reads = 0;
     const fail = () => {
+      reads++;
       throw new Error('conversion hook must not run');
     };
+
     const impostor = Object.defineProperties(
       {},
       {
+        constructor: { get: fail },
         valueOf: { get: fail },
         toString: { get: fail },
         [Symbol.toPrimitive]: { get: fail },
         [Symbol.toStringTag]: { get: fail }
       }
     );
+
     assert.equal(require('..')[name](impostor), false);
+    assert.equal(reads, 0, 'conversion getters must remain unread even if their errors could be caught');
   });
+
   test(`${name}: rejects proxies without triggering traps`, () => {
+    let traps = 0;
     const fail = () => {
+      traps++;
       throw new Error('proxy trap must not run');
     };
-    const handler = { get: fail, getPrototypeOf: fail, has: fail };
-    for (const target of [{}, new Number(1), () => 1]) {
+
+    const handler = {
+      get: fail,
+      getPrototypeOf: fail,
+      has: fail,
+      ownKeys: fail,
+      getOwnPropertyDescriptor: fail,
+      isExtensible: fail,
+      set: fail,
+      setPrototypeOf: fail,
+      defineProperty: fail,
+      deleteProperty: fail,
+      preventExtensions: fail,
+      apply: fail,
+      construct: fail
+    };
+
+    for (const target of [{}, new Number(1), () => 1, function constructible() {}]) {
       assert.equal(require('..')[name](new Proxy(target, handler)), false);
     }
+
     const { proxy, revoke } = Proxy.revocable(new Number(1), {});
+
     revoke();
     assert.equal(require('..')[name](proxy), false);
+    assert.equal(traps, 0, 'proxy traps must remain uncalled even if their errors could be caught');
   });
+
   test(`${name}: uses a genuine box internal value, not overridden methods`, () => {
+    let calls = 0;
     const fail = () => {
+      calls++;
       throw new Error('box override must not run');
     };
+
     class Box extends Number {
       valueOf() {
         return fail();
@@ -127,14 +165,27 @@ for (const name of Object.keys(reference)) {
         return fail();
       }
     }
+
     assert.equal(require('..')[name](new Box(-3)), name === 'isNaN' ? false : reference[name](-3));
+
     const box = Object.setPrototypeOf(new Number(-3), null);
+
     assert.equal(require('..')[name](box), name === 'isNaN' ? false : reference[name](-3));
+
+    const guarded = new Number(-3);
+
+    for (const key of ['constructor', 'valueOf', 'toString', Symbol.toPrimitive, Symbol.toStringTag]) {
+      Object.defineProperty(guarded, key, { get: fail });
+    }
+
+    assert.equal(require('..')[name](guarded), name === 'isNaN' ? false : reference[name](-3));
+    assert.equal(calls, 0, 'box conversion methods must remain uncalled even when the result would be false');
   });
 }
 
 test('parity remains exclusive and exhaustive over generated signed integers', () => {
   const numbers = require('..');
+
   for (let value = -10000; value <= 10000; value++) {
     assert.notEqual(numbers.isEven(value), numbers.isOdd(value), String(value));
     assert.equal(numbers.isOdd(value), numbers.isOdd(-value), String(value));

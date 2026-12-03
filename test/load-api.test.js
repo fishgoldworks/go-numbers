@@ -10,6 +10,7 @@ const loadApi = require('../scripts/lib/load-api');
 test('diagnostic loading honours directory entries despite adjacent file collisions', () => {
   const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'go-numbers-loader-'));
   const directory = path.join(temporary, 'package');
+
   fs.mkdirSync(directory);
   fs.writeFileSync(directory + '.json', '{"wrong":true}');
   fs.writeFileSync(directory + '.js', 'module.exports = { wrong: true };');
@@ -26,6 +27,7 @@ test('diagnostic loading honours directory entries despite adjacent file collisi
 
 test('diagnostic loading supports index fallback and propagates actual load failures', () => {
   const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'go-numbers-loader-'));
+
   fs.writeFileSync(path.join(temporary, 'index.js'), 'module.exports = { value: 24 };');
   fs.writeFileSync(path.join(temporary, 'broken.cjs'), 'throw new Error("fixture load failed");');
 

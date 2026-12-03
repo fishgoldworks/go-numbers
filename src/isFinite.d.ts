@@ -1,7 +1,7 @@
 import Numbers = require('../index.js');
 
 /**
- * Determines whether a value is a finite number.
+ * Checks whether a value is a finite number.
  *
  * `NaN` and both infinities return `false`; numeric strings are not converted. Primitive numbers
  * and genuine `Number` boxes are supported; unrelated values return `false` without conversion

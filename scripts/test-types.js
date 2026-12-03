@@ -7,6 +7,7 @@ const { withPackedPackage, run } = require('./package-consumer.js');
 const compiler = require.resolve('typescript/bin/tsc');
 const expectedCompilerVersion = require('../package.json').devDependencies.typescript;
 const compilerVersion = run(process.execPath, [compiler, '--version'], path.resolve(__dirname, '..')).trim();
+
 assert.equal(
   compilerVersion,
   `Version ${expectedCompilerVersion}`,
@@ -21,9 +22,11 @@ withPackedPackage(({ directory }) => {
     'type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;',
     'type Assert<T extends true> = T;'
   ];
+
   for (const name of Object.keys(installedApi).filter((key) => typeof installedApi[key] === 'function')) {
     for (const [index, suffix] of [name, 'src/' + name, 'src/' + name + '.js'].entries()) {
       const id = name + index;
+
       functionImports.push(
         `import default${id}, { ${name} as named${id} } from 'go-numbers/${suffix}';`,
         `type Named${id} = Assert<Equal<typeof named${id}, typeof root.${name}>>;`,
@@ -33,6 +36,7 @@ withPackedPackage(({ directory }) => {
       );
     }
   }
+
   fs.writeFileSync(path.join(directory, 'function-imports.mts'), functionImports.join('\n'));
   for (const file of [
     'consumer.cts',
@@ -50,6 +54,7 @@ withPackedPackage(({ directory }) => {
   ]) {
     fs.copyFileSync(path.join(fixtures, file), path.join(directory, file));
   }
+
   const strict = {
     strict: true,
     skipLibCheck: false,
@@ -59,12 +64,15 @@ withPackedPackage(({ directory }) => {
     noPropertyAccessFromIndexSignature: true,
     useUnknownInCatchVariables: true
   };
+
   function compile(label, options, files) {
     const config = path.join(directory, 'tsconfig.check.json');
+
     fs.writeFileSync(config, JSON.stringify({ compilerOptions: { ...strict, ...options }, files }));
     run(process.execPath, [compiler, '--project', config], directory);
     console.log('PASS: packed-package TypeScript consumer — ' + label);
   }
+
   for (const exactOptionalPropertyTypes of [false, true]) {
     for (const [label, module, moduleResolution, files] of [
       [
@@ -104,6 +112,7 @@ withPackedPackage(({ directory }) => {
       );
     }
   }
+
   for (const [label, module, moduleResolution, files] of [
     ['NodeNext CJS/ESM', 'NodeNext', 'NodeNext', ['minimal.cts', 'minimal.mts']],
     ['Bundler ESM', 'ESNext', 'Bundler', ['minimal.mts']],
@@ -123,6 +132,7 @@ withPackedPackage(({ directory }) => {
       files
     );
   }
+
   for (const [label, module, moduleResolution, files, outputs] of [
     ['NodeNext', 'NodeNext', 'NodeNext', ['runtime.cts', 'runtime.mts'], ['runtime.cjs', 'runtime.mjs']],
     ['Legacy', 'CommonJS', 'Node', ['runtime.ts'], ['runtime.js']],
@@ -144,10 +154,13 @@ withPackedPackage(({ directory }) => {
     );
     for (const file of outputs) {
       const executable = file.endsWith('.mjs') ? process.env.NODE_ESM_BIN : process.env.NODE8_BIN;
+
       for (const runtime of new Set([process.execPath, executable].filter(Boolean)))
         process.stdout.write(run(runtime, [path.join(label, file)], directory));
     }
+
     console.log('PASS: compiled and executed TypeScript defaults — ' + label);
   }
+
   require('./test-types-compat')({ directory: path.join(directory, 'node_modules/go-numbers') });
 });

@@ -106,7 +106,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        typescript: ['3.3.4000', '4.7.4', '5.0.4', '5.8.3']
+        typescript: ['3.3.4000', '4.7.4', '5.0.4', '5.8.3', '6.0.2', '7.0.2']
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:

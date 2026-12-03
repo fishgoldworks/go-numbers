@@ -24,9 +24,15 @@ const checkBounds = require('./internal/checkBounds');
 function clamp(value, min, max) {
   const low = unwrapNumber(min);
   const high = unwrapNumber(max);
+
   checkBounds(low, high);
+
   const number = unwrapNumber(value);
-  if (number === undefined) throw new TypeError('value must be a number or genuine Number object.');
+
+  if (number === undefined) {
+    throw new TypeError('value must be a number or genuine Number object.');
+  }
+
   return number < low ? low : number > high ? high : number;
 }
 

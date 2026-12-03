@@ -1,17 +1,21 @@
 'use strict';
+
 const fs = require('node:fs');
 const path = require('node:path');
 const { root, consumerFiles, consumerManifest, functionEntries } = require('./package-layout');
 const { validate } = require('./test-artifacts');
+
 function replaceDirectory(staged, destination, io = fs) {
   const previous = staged + '-previous';
   let hadPrevious = false;
+
   try {
     io.renameSync(destination, previous);
     hadPrevious = true;
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
   }
+
   try {
     io.renameSync(staged, destination);
   } catch (error) {
@@ -26,8 +30,10 @@ function replaceDirectory(staged, destination, io = fs) {
         );
       }
     }
+
     throw error;
   }
+
   if (hadPrevious) {
     try {
       io.rmSync(previous, { recursive: true, force: true });
@@ -36,17 +42,21 @@ function replaceDirectory(staged, destination, io = fs) {
     }
   }
 }
+
 async function build(directory = root) {
   const staged = fs.mkdtempSync(path.join(directory, '.go-numbers-build-'));
   let failure;
   let failed = false;
+
   try {
     require('./docs').generate(directory);
     const metadata = consumerManifest(directory);
+
     for (const file of consumerFiles) {
       fs.mkdirSync(path.dirname(path.join(staged, file)), { recursive: true });
       fs.copyFileSync(path.join(directory, file), path.join(staged, file));
     }
+
     fs.cpSync(path.join(directory, 'src'), path.join(staged, 'src'), {
       recursive: true,
       filter: (source) =>
@@ -58,13 +68,16 @@ async function build(directory = root) {
       fs.mkdirSync(path.dirname(path.join(staged, file)), { recursive: true });
       fs.writeFileSync(path.join(staged, file), content);
     }
+
     fs.writeFileSync(path.join(staged, 'package.json'), JSON.stringify(metadata, null, 2) + '\n');
     for (const [file, content] of require('./build-browser.cjs').generateBrowserBundles(directory)) {
       fs.mkdirSync(path.dirname(path.join(staged, file)), { recursive: true });
       fs.writeFileSync(path.join(staged, file), content);
     }
+
     await validate(staged, directory);
     const cleanup = replaceDirectory(staged, path.join(directory, 'package'));
+
     if (cleanup)
       console.warn(
         'Built package replaced successfully but the previous package backup could not be removed at ' +
@@ -76,6 +89,7 @@ async function build(directory = root) {
     failed = true;
     failure = error;
   }
+
   try {
     fs.rmSync(staged, { recursive: true, force: true });
   } catch (cleanupError) {
@@ -85,9 +99,12 @@ async function build(directory = root) {
       });
     throw cleanupError;
   }
+
   if (failed) throw failure;
+
   return path.join(directory, 'package');
 }
+
 if (require.main === module)
   build()
     .then((directory) => console.log('Built ' + directory))

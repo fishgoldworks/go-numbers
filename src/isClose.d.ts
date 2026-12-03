@@ -1,7 +1,7 @@
 import Numbers = require('../index.js');
 
 /**
- * Determines whether two numeric values are close under absolute or relative tolerance.
+ * Checks whether two numeric values are close under absolute or relative tolerance.
  *
  * Genuine number boxes are accepted without conversion hooks. Unsupported values return `false`.
  * Own options are validated even for equal or invalid inputs. Closeness is not transitive.

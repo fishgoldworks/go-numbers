@@ -1,4 +1,5 @@
 'use strict';
+
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const fs = require('node:fs');
@@ -33,6 +34,7 @@ test('an identity alias shares one complete reference entry without weakening co
   ].join('\n');
   const api = { alpha, beta: alpha };
   const summary = docs.summary(reference, api);
+
   assert.match(summary, /\[`beta`\]\(docs\/API.md#alpha\)/);
   assert.equal(summary.split('| [').length - 1, 1);
   assert.throws(
@@ -50,12 +52,14 @@ test('an identity alias shares one complete reference entry without weakening co
 test('README and full reference cover every public export with valid links', () => {
   require('../scripts/lib/check-library-readme.cjs').checkRepository(root);
   const outputs = docs.generate(root, true);
+
   docs.summary(outputs['docs/API.md'], require('..'));
   docs.validateLinks(root, outputs);
   for (const text of Object.values(outputs)) assert.doesNotMatch(text, /\bTODO\b|\bTBD\b|coming soon/i);
 });
 test('current README, reference and JSDoc examples verify displayed results', () => {
   const result = examples.runAll();
+
   assert.ok(result.examples > 0 && result.assertions > 0);
 });
 test('current TypeScript examples compile under both optional-property modes', () => examples.checkTypes());
@@ -77,6 +81,7 @@ test('documentation type checks clean up equivalent temporary-directory paths', 
     assert.ifError(result.error);
     assert.equal(result.status, 0, result.stderr);
     const remaining = fs.readdirSync(temporary).filter((name) => name.startsWith('go-numbers-doc-types-'));
+
     assert.deepEqual(remaining, [], 'type-checking files must be cleaned up');
   } finally {
     fs.rmSync(temporary, { recursive: true, force: true });
@@ -92,33 +97,42 @@ test('example checks preserve negative zero, NaN, primitive types and expected e
     code: 'const { clamp } = require("go-numbers");\nclamp(\n  1, 5, 0\n); // => throws RangeError'
   });
 });
-test('release documentation distinguishes the published baseline from the target', () => {
+test('release documentation presents the first official release without migration guidance', () => {
   const pkg = require('../package.json');
   const changelog = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8');
-  assert.match(changelog, /^# Changelog\n\n## Unreleased/m);
-  assert.ok(changelog.includes('Target: ' + pkg.version));
+
+  assert.equal(pkg.version, '1.0.0');
+  assert.ok(changelog.startsWith('# Changelog\n\n## ' + pkg.version + '\n'));
+  assert.match(changelog, /First official release\./);
   assert.deepEqual(
     [...changelog.matchAll(/^## (\d+\.\d+\.\d+) — /gm)].map((match) => match[1]),
     ['0.0.1']
   );
   assert.ok(fs.readFileSync(path.join(root, 'README.md'), 'utf8').includes('go-numbers-' + pkg.version + '.tgz'));
-  assert.ok(fs.readFileSync(path.join(root, 'MIGRATION.md'), 'utf8').includes('src/Types'));
+  assert.equal(fs.existsSync(path.join(root, 'MIGRATION.md')), false);
+  for (const file of ['README.md', 'scripts/README.template.md', 'CHANGELOG.md']) {
+    assert.doesNotMatch(fs.readFileSync(path.join(root, file), 'utf8'), /migrat|upgrad/i);
+  }
 });
 
 test('compatibility docs explain Node 8 package-internal path visibility', () => {
   const outputs = docs.generate(root, true);
   const caveat = /Node 8[\s\S]{0,200}predates[\s\S]{0,100}package `exports`[\s\S]{0,160}unsupported/i;
+
   assert.match(outputs['README.md'], caveat);
   assert.match(outputs['docs/API.md'], caveat);
 });
 
 test('JSDoc result comments use executable result annotations', () => {
   const suspicious = /\/\/\s*(?:null|undefined|true|false|NaN|-?Infinity|-?(?:\d|\.\d))/;
+
   for (const [name, value] of Object.entries(require('..'))) {
     if (typeof value !== 'function') continue;
     const source = fs.readFileSync(path.join(root, 'src', name + '.js'), 'utf8');
+
     for (const [, block] of source.matchAll(/\/\*\*([\s\S]*?)\*\//g)) {
       const clean = block.replace(/^[ \t]*\* ?/gm, '');
+
       for (const [, code] of clean.matchAll(/@example\s*\n([\s\S]*?)(?=\n@\w|$)/g)) {
         for (const line of code.split(/\r?\n/)) {
           if (suspicious.test(line) && !/\/\/\s*=>/.test(line)) {
@@ -134,6 +148,7 @@ test('consumer docs route contributors to the canonical guide without obsolete p
   const outputs = docs.generate(root, true);
   const remoteSourceOnly =
     /https?:\/\/[^)\s]+\/(?:blob\/[^/]+\/)?docs\/(?:project-validation|performance|test-coverage)\.md/;
+
   assert.doesNotMatch(outputs['README.md'], remoteSourceOnly);
   assert.doesNotMatch(outputs['docs/API.md'], remoteSourceOnly);
   assert.match(

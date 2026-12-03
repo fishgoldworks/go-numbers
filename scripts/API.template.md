@@ -18,7 +18,7 @@ See the README for [installation and runtime support](../README.md#runtime-suppo
 
 ### `isInteger(value)`
 
-Determines whether a value is a finite integer.
+Checks whether a value is a finite integer.
 
 Values outside the safe-integer range can still be integers; use [`isSafeInteger`](#issafeintegervalue) when adjacent integers must remain distinguishable. Primitive numbers and genuine `Number` boxes are supported; unrelated values return `false` without conversion hooks.
 
@@ -49,7 +49,7 @@ isInteger(Infinity);           // => false
 
 ### `isSafeInteger(value)`
 
-Determines whether a value is an integer within the safe-integer bounds.
+Checks whether a value is an integer within the safe-integer bounds.
 
 The inclusive bounds are [`MIN_SAFE_INTEGER`](#min_safe_integer) and [`MAX_SAFE_INTEGER`](#max_safe_integer). The check applies to the number already represented in memory; it cannot recover previously rounded digits. Primitive numbers and genuine `Number` boxes are supported; unrelated values return `false` without conversion hooks.
 
@@ -78,7 +78,7 @@ isSafeInteger(new Number(12));         // => true
 
 ### `isFinite(value)`
 
-Determines whether a value is a finite number.
+Checks whether a value is a finite number.
 
 `NaN` and both infinities return `false`; numeric strings are not converted. Primitive numbers and genuine `Number` boxes are supported; unrelated values return `false` without conversion hooks.
 
@@ -107,7 +107,7 @@ isFinite(NaN);                 // => false
 
 ### `isInfinite(value)`
 
-Determines whether a value is positive or negative infinity.
+Checks whether a value is positive or negative infinity.
 
 `NaN` and finite numbers return `false`; numeric strings are not converted. Primitive numbers and genuine `Number` boxes are supported; unrelated values return `false` without conversion hooks.
 
@@ -135,7 +135,7 @@ isInfinite(NaN);                     // => false
 
 ### `isNaN(value)`
 
-Determines whether a value is primitive `NaN`.
+Checks whether a value is primitive `NaN`.
 
 Unlike the other numeric predicates, this does not unwrap `Number` boxes. Boxed `NaN` returns `false`. This follows `Number.isNaN`. JavaScript’s global predicate coerces its input.
 
@@ -164,7 +164,7 @@ isNaN(undefined);              // => false
 
 ### `isEven(value)`
 
-Determines whether a value is an even integer.
+Checks whether a value is an even integer.
 
 Both signed zeros are even. Parity describes the represented number, including unsafe integer values. Primitive numbers and genuine `Number` boxes are supported; unrelated values return `false` without conversion hooks.
 
@@ -192,7 +192,7 @@ isEven(Infinity);              // => false
 
 ### `isOdd(value)`
 
-Determines whether a value is an odd integer.
+Checks whether a value is an odd integer.
 
 Negative odd integers are supported. Fractions, non-finite values and both signed zeros return `false`. Primitive numbers and genuine `Number` boxes are supported; unrelated values return `false` without conversion hooks.
 
@@ -220,7 +220,7 @@ isOdd(1.5);                    // => false
 
 ### `isPositive(value)`
 
-Determines whether a value is a number greater than zero.
+Checks whether a value is a number greater than zero.
 
 Positive infinity is accepted; both signed zeros and `NaN` return `false`. Primitive numbers and genuine `Number` boxes are supported; unrelated values return `false` without conversion hooks.
 
@@ -252,7 +252,7 @@ Use [`isFinite`](#isfinitevalue) as an additional check when infinities are not 
 
 ### `isNegative(value)`
 
-Determines whether a value is a number less than zero.
+Checks whether a value is a number less than zero.
 
 Negative infinity is accepted; both signed zeros and `NaN` return `false`. Primitive numbers and genuine `Number` boxes are supported; unrelated values return `false` without conversion hooks.
 
@@ -284,7 +284,7 @@ Use [`isFinite`](#isfinitevalue) as an additional check when infinities are not 
 
 ### `isZero(value)`
 
-Determines whether a value is either signed zero.
+Checks whether a value is either signed zero.
 
 This is an exact zero check; use [`isClose`](#isclosea-b-options) for tolerance-based comparison. Primitive numbers and genuine `Number` boxes are supported; unrelated values return `false` without conversion hooks.
 
@@ -314,7 +314,7 @@ isZero('0');                   // => false
 
 ### `isZeroOrPositive(value)`
 
-Determines whether a value is a number greater than or equal to zero.
+Checks whether a value is a number greater than or equal to zero.
 
 Both signed zeros and positive infinity are accepted; `NaN` returns `false`. Primitive numbers and genuine `Number` boxes are supported; unrelated values return `false` without conversion hooks.
 
@@ -342,7 +342,7 @@ isZeroOrPositive('-1');        // => false
 
 ### `isZeroOrNegative(value)`
 
-Determines whether a value is a number less than or equal to zero.
+Checks whether a value is a number less than or equal to zero.
 
 Both signed zeros and negative infinity are accepted; `NaN` returns `false`. Primitive numbers and genuine `Number` boxes are supported; unrelated values return `false` without conversion hooks.
 
@@ -420,7 +420,7 @@ Accepted decimal syntax is an optional sign, a decimal mantissa containing at le
 
 Incomplete exponents leave the valid mantissa available for extraction: `parse('1e+')` is `1`. Text can contain digits inside identifiers; no leading word boundary is required for ordinary decimal numbers.
 
-A sign immediately before `Infinity` belongs to that token. Strict parsing rejects signed `NaN`; extraction can find the standalone `NaN` following a sign. A special token followed by a word character is not recognized, although later digits can still be extracted: `parse('Infinity2')` is `2`.
+A sign immediately before `Infinity` belongs to that token. Strict parsing rejects signed `NaN`; extraction can find the standalone `NaN` following a sign. A special token followed by a word character is not recognised, although later digits can still be extracted: `parse('Infinity2')` is `2`.
 
 See [legacy parsing inputs](#legacy-parsing-inputs-fallback-values-and-errors) for conversion hooks and fallback rules.
 
@@ -672,7 +672,7 @@ getFraction(12.345) !== Math.abs(12.345 % 1);  // => true
 
 **Notes**
 
-Obtain a finite number using [`parse`](#parsevalue-defaultvalue), then return the **nonnegative fractional digits of its shortest decimal representation**. This preserves the original intended behavior, such as `12.345` producing exactly the number literal `0.345`, without subtraction artifacts. It is not a signed binary remainder and not arbitrary-precision arithmetic.
+Obtain a finite number using [`parse`](#parsevalue-defaultvalue), then return the **nonnegative fractional digits of its shortest decimal representation**. This preserves the original intended behaviour, such as `12.345` producing exactly the number literal `0.345`, without subtraction artefacts. It is not a signed binary remainder and not arbitrary-precision arithmetic.
 
 The result is in `[0, 1)`. Integer inputs and both signed zeros produce positive zero. Values with magnitude below one return their absolute value, including subnormals and scientific notation. Non-finite or missing values return the exact fallback.
 
@@ -737,7 +737,7 @@ Clamping is correction, not validation. Rejecting an invalid submitted quantity 
 
 ### `isInRange(value, min, max, options?)`
 
-Determines whether a numeric value lies within finite, ordered bounds, including both endpoints by default.
+Checks whether a numeric value lies within finite, ordered bounds, including both endpoints by default.
 
 Genuine number boxes are accepted. Unsupported checked values, `NaN` and infinities return `false`. Own options are validated before the checked value; configuration accessors can run.
 
@@ -793,7 +793,7 @@ See [range and comparison options](#rangecomparison-options-and-error-policy) fo
 
 ### `isClose(a, b, options?)`
 
-Determines whether two numeric values are close under absolute or relative tolerance.
+Checks whether two numeric values are close under absolute or relative tolerance.
 
 Genuine number boxes are accepted without conversion hooks. Unsupported values return `false`. Own options are validated even for equal or invalid inputs. Closeness is not transitive.
 
@@ -851,7 +851,7 @@ Compare numeric results using absolute **or** relative tolerance. Both checked v
 
 Tolerances must be finite, nonnegative primitive numbers. Invalid types throw `TypeError`; negative or non-finite values throw `RangeError`. Relative tolerances of one or greater are allowed, but permit very broad matches. Defaults are a convenience, not a universal accuracy guarantee; choose tolerances for the application's units and error budget.
 
-Conceptually, closeness means `|a - b| <= max(absoluteTolerance, relativeTolerance * max(|a|, |b|))`. The implementation compares normalized distances instead of blindly multiplying a threshold, avoiding overflow and subnormal underflow/round-up errors. As with other Number operations, threshold comparisons use binary floating-point arithmetic, not an exact real-number oracle.
+Conceptually, closeness means `|a - b| <= max(absoluteTolerance, relativeTolerance * max(|a|, |b|))`. The implementation compares normalised distances instead of blindly multiplying a threshold, avoiding overflow and subnormal underflow/round-up errors. As with other Number operations, threshold comparisons use binary floating-point arithmetic, not an exact real-number oracle.
 
 For an animation, `{ absoluteTolerance: 0.5, relativeTolerance: 0 }` can mean "within half a pixel". Closeness is **not transitive**: A can be close to B and B to C without A being close to C. Do not use this as the equality relation for hash keys, sorting, or deduplication.
 
@@ -1282,16 +1282,25 @@ parseStrict(invalid, fallback) === fallback;     // => true
 parse(cyclic, fallback) === fallback;            // => true
 parseStrict({ toString() { return '12.5'; } });  // => 12.5
 parseStrict({ toString() { return 12.5; } });    // => 12.5
-parse(12n, fallback) === fallback;               // => true
-parse(Object(12n), fallback) === fallback;       // => true
 Object.is(parse('-0'), -0);                      // => true
+```
+
+Run these BigInt rejection examples on a host with BigInt literal support (ES2020 syntax):
+
+<!-- prettier-ignore -->
+```javascript
+const { parse } = require('go-numbers');
+const fallback = { missing: true };
+
+parse(12n, fallback) === fallback;          // => true
+parse(Object(12n), fallback) === fallback;  // => true
 ```
 
 Malformed or unsupported inputs return the **exact** fallback; it is not parsed, rounded, or replaced because it is falsy. Errors from deliberately invoked object getters or methods propagate unchanged. A revoked proxy can therefore throw during parsing, while predicates reject it without accessing its properties. The parser does not run arbitrary user hooks inside a protective timeout.
 
 <!-- prettier-ignore -->
 ```javascript
-const assert = require('node:assert/strict');
+const assert = require('assert');
 const { parse } = require('go-numbers');
 
 const error = new Error('conversion failed');
@@ -1299,7 +1308,7 @@ assert.throws(() => parse({ toString() { throw error; } }, 0), value => value ==
 parse('', false);                                // => false
 parse('', '');                                   // => ''
 Object.is(parse('', -0), -0);                    // => true
-// a recognized value, not a failure
+// a recognised value, not a failure
 Number.isNaN(parse('NaN', 99));                  // => true
 // successful syntax, numeric overflow
 parse('1e999', 99);                              // => Infinity
@@ -1329,13 +1338,14 @@ Unknown own keys produce an actionable error without reading the unknown propert
 
 <!-- prettier-ignore -->
 ```javascript
-const assert = require('node:assert/strict');
+const assert = require('assert');
 const { isInRange } = require('go-numbers');
 
-assert.throws(() => isInRange(5, 0, 10, { includeMAX: false }), {
-  name: 'TypeError',
-  message: 'Unknown option "includeMAX". Expected one of: "includeMin", "includeMax".'
-});
+assert.throws(
+  () => isInRange(5, 0, 10, { includeMAX: false }),
+  error => error instanceof TypeError &&
+    error.message === 'Unknown option "includeMAX". Expected one of: "includeMin", "includeMax".'
+);
 class InheritedOptions { get includeMax() { return false; } }
 isInRange(10, 0, 10, new InheritedOptions());                // => true
 isInRange(10, 0, 10, { includeMax: false });                 // => false
@@ -1409,11 +1419,30 @@ readQuantity('1e3');                 // => null
 
 ## TypeScript
 
+TypeScript declarations are included; no separate `@types` package is required.
+
+Consumer declarations support TypeScript 3.3 or later. Compatibility checks run
+with 3.3.4000, 4.7.4, 5.0.4, the pinned contributor compiler {{TYPESCRIPT_VERSION}},
+6.0.2 and 7.0.2.
+The matrix covers legacy Node resolution, NodeNext from 4.7 and Bundler from 5.0;
+the modern compiler also checks `exactOptionalPropertyTypes` in both modes and
+executes compiled CommonJS and ESM consumers.
+
+On TypeScript 7, use NodeNext or Bundler resolution; that compiler removed legacy
+Node10 resolution and ES5 emit targets. ES5-only ambient-library checks still run
+with a supported emit target. The consumer compiler minimum remains 3.3.
+
+The legacy `go-numbers/src/Numbers` and `go-numbers/src/Numbers.js` aggregate
+paths support ESM default, named and namespace imports through the same facade
+as the root. CommonJS consumers continue to receive the same aggregate object.
+
 Declarations support CommonJS, NodeNext ESM, and bundler module resolution. Named function-subpath imports require Node16, NodeNext or Bundler resolution. Legacy Node resolution supports named root imports and default function imports with the configured interop setting. Generic fallbacks retain their type. A primitive numeric input to [`parse`](#parsevalue-defaultvalue), [`extractNumber`](#parsevalue-defaultvalue), or [`parseStrict`](#parsestrictvalue-defaultvalue) always returns a number. **[`parseFinite`](#parsefinitevalue-defaultvalue) and [`parseSafeInteger`](#parsesafeintegervalue-defaultvalue) can fail even for a numeric input**, so their result always includes the fallback type (or `undefined` when omitted).
 
 <!-- prettier-ignore -->
 ```typescript
-import { parseFinite, parseSafeInteger, round, isInRange, type RangeOptions } from 'go-numbers';
+import { parseFinite, parseSafeInteger, round, isInRange } from 'go-numbers';
+
+type RangeOptions = import('go-numbers').RangeOptions;
 
 const distance = parseFinite('12.5', null);        // number | null
 const quantity = parseSafeInteger('24');           // number | undefined

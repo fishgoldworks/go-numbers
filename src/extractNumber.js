@@ -1,7 +1,8 @@
 'use strict';
 
 // A discoverable name for text extraction, with precisely the same identity and
-// conversion/fallback behavior as the established parse API.
+// conversion/fallback behaviour as the established parse API.
+
 /**
  * Extracts the first decimal or scientific number, or standalone `Infinity`/`NaN` token, from
  * text.

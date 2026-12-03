@@ -1,7 +1,7 @@
 import Numbers = require('../index.js');
 
 /**
- * Determines whether a value is an odd integer.
+ * Checks whether a value is an odd integer.
  *
  * Negative odd integers are supported. Fractions, non-finite values and both signed zeros return
  * `false`. Primitive numbers and genuine `Number` boxes are supported; unrelated values return

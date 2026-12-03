@@ -8,6 +8,7 @@ declare namespace Numbers {
    * @see docs/API.md#epsilon
    */
   const EPSILON: number;
+
   /**
    * The largest safe integer, `9007199254740991`.
    *
@@ -15,6 +16,7 @@ declare namespace Numbers {
    * @see docs/API.md#max_safe_integer
    */
   const MAX_SAFE_INTEGER: number;
+
   /**
    * The smallest safe integer, `-9007199254740991`.
    *
@@ -22,6 +24,7 @@ declare namespace Numbers {
    * @see docs/API.md#min_safe_integer
    */
   const MIN_SAFE_INTEGER: number;
+
   /**
    * The largest finite positive number.
    *
@@ -29,6 +32,7 @@ declare namespace Numbers {
    * @see docs/API.md#max_value
    */
   const MAX_VALUE: number;
+
   /**
    * The smallest positive subnormal number, not the most negative number.
    *
@@ -36,6 +40,7 @@ declare namespace Numbers {
    * @see docs/API.md#min_value
    */
   const MIN_VALUE: number;
+
   /**
    * Negative infinity (`-Infinity`).
    *
@@ -43,6 +48,7 @@ declare namespace Numbers {
    * @see docs/API.md#negative_infinity
    */
   const NEGATIVE_INFINITY: number;
+
   /**
    * Positive infinity (`Infinity`).
    *
@@ -50,6 +56,7 @@ declare namespace Numbers {
    * @see docs/API.md#positive_infinity
    */
   const POSITIVE_INFINITY: number;
+
   /**
    * The primitive not-a-number value (`NaN`).
    *
@@ -59,7 +66,7 @@ declare namespace Numbers {
   const NaN: number;
 
   /**
-   * Determines whether a value is a finite integer.
+   * Checks whether a value is a finite integer.
    *
    * Values outside the safe-integer range can still be integers; use `isSafeInteger` when adjacent
    * integers must remain distinguishable. Primitive numbers and genuine `Number` boxes are
@@ -73,7 +80,7 @@ declare namespace Numbers {
   function isInteger(value: unknown): boolean;
 
   /**
-   * Determines whether a value is an integer within the safe-integer bounds.
+   * Checks whether a value is an integer within the safe-integer bounds.
    *
    * The check applies to the number already represented in memory; it cannot recover previously
    * rounded digits. Primitive numbers and genuine `Number` boxes are supported; unrelated values
@@ -87,7 +94,7 @@ declare namespace Numbers {
   function isSafeInteger(value: unknown): boolean;
 
   /**
-   * Determines whether a value is a finite number.
+   * Checks whether a value is a finite number.
    *
    * `NaN` and both infinities return `false`; numeric strings are not converted. Primitive numbers
    * and genuine `Number` boxes are supported; unrelated values return `false` without conversion
@@ -100,7 +107,7 @@ declare namespace Numbers {
   function isFinite(value: unknown): boolean;
 
   /**
-   * Determines whether a value is positive or negative infinity.
+   * Checks whether a value is positive or negative infinity.
    *
    * `NaN` and finite numbers return `false`; numeric strings are not converted. Primitive numbers
    * and genuine `Number` boxes are supported; unrelated values return `false` without conversion
@@ -114,7 +121,7 @@ declare namespace Numbers {
   function isInfinite(value: unknown): boolean;
 
   /**
-   * Determines whether a value is primitive `NaN`.
+   * Checks whether a value is primitive `NaN`.
    *
    * Unlike the other numeric predicates, this does not unwrap `Number` boxes. Boxed `NaN` returns `false`. This follows
    * `Number.isNaN`, not the coercing global `isNaN`.
@@ -126,7 +133,7 @@ declare namespace Numbers {
   function isNaN(value: unknown): boolean;
 
   /**
-   * Determines whether a value is an even integer.
+   * Checks whether a value is an even integer.
    *
    * Both signed zeros are even. Parity describes the represented number, including unsafe integer
    * values. Primitive numbers and genuine `Number` boxes are supported; unrelated values return
@@ -139,7 +146,7 @@ declare namespace Numbers {
   function isEven(value: unknown): boolean;
 
   /**
-   * Determines whether a value is an odd integer.
+   * Checks whether a value is an odd integer.
    *
    * Negative odd integers are supported. Fractions, non-finite values and both signed zeros return
    * `false`. Primitive numbers and genuine `Number` boxes are supported; unrelated values return
@@ -152,7 +159,7 @@ declare namespace Numbers {
   function isOdd(value: unknown): boolean;
 
   /**
-   * Determines whether a value is a number greater than zero.
+   * Checks whether a value is a number greater than zero.
    *
    * Positive infinity is accepted; both signed zeros and `NaN` return `false`. Primitive numbers
    * and genuine `Number` boxes are supported; unrelated values return `false` without conversion
@@ -165,7 +172,7 @@ declare namespace Numbers {
   function isPositive(value: unknown): boolean;
 
   /**
-   * Determines whether a value is a number less than zero.
+   * Checks whether a value is a number less than zero.
    *
    * Negative infinity is accepted; both signed zeros and `NaN` return `false`. Primitive numbers
    * and genuine `Number` boxes are supported; unrelated values return `false` without conversion
@@ -178,7 +185,7 @@ declare namespace Numbers {
   function isNegative(value: unknown): boolean;
 
   /**
-   * Determines whether a value is either signed zero.
+   * Checks whether a value is either signed zero.
    *
    * This is an exact zero check; use `isClose` for tolerance-based comparison. Primitive numbers
    * and genuine `Number` boxes are supported; unrelated values return `false` without conversion
@@ -191,7 +198,7 @@ declare namespace Numbers {
   function isZero(value: unknown): boolean;
 
   /**
-   * Determines whether a value is a number greater than or equal to zero.
+   * Checks whether a value is a number greater than or equal to zero.
    *
    * Both signed zeros and positive infinity are accepted; `NaN` returns `false`. Primitive numbers
    * and genuine `Number` boxes are supported; unrelated values return `false` without conversion
@@ -204,7 +211,7 @@ declare namespace Numbers {
   function isZeroOrPositive(value: unknown): boolean;
 
   /**
-   * Determines whether a value is a number less than or equal to zero.
+   * Checks whether a value is a number less than or equal to zero.
    *
    * Both signed zeros and negative infinity are accepted; `NaN` returns `false`. Primitive numbers
    * and genuine `Number` boxes are supported; unrelated values return `false` without conversion
@@ -235,6 +242,7 @@ declare namespace Numbers {
    * @see docs/API.md#parsevalue-defaultvalue
    */
   function parse(value: number, defaultValue?: unknown): number;
+
   /**
    * Extracts the first decimal or scientific number, or standalone `Infinity`/`NaN` token, from
    * text.
@@ -254,6 +262,7 @@ declare namespace Numbers {
    * @see docs/API.md#parsevalue-defaultvalue
    */
   function parse(value: unknown): number | undefined;
+
   /**
    * Extracts the first decimal or scientific number, or standalone `Infinity`/`NaN` token, from
    * text.
@@ -292,6 +301,7 @@ declare namespace Numbers {
    * @see docs/API.md#parsestrictvalue-defaultvalue
    */
   function parseStrict(value: number, defaultValue?: unknown): number;
+
   /**
    * Parses an entire numeric string without trimming or accepting trailing text.
    *
@@ -310,6 +320,7 @@ declare namespace Numbers {
    * @see docs/API.md#parsestrictvalue-defaultvalue
    */
   function parseStrict(value: unknown): number | undefined;
+
   /**
    * Parses an entire numeric string without trimming or accepting trailing text.
    *
@@ -346,6 +357,7 @@ declare namespace Numbers {
    * @see docs/API.md#getintegervalue-defaultvalue
    */
   function getInteger(value: unknown): number | undefined;
+
   /**
    * Returns the parsed finite number rounded down to an integer.
    *
@@ -382,6 +394,7 @@ declare namespace Numbers {
    * @see docs/API.md#getfractionvalue-defaultvalue
    */
   function getFraction(value: unknown): number | undefined;
+
   /**
    * Returns the nonnegative fractional digits of a finite number's shortest decimal
    * representation.
@@ -437,6 +450,7 @@ declare namespace Numbers {
    * @see docs/API.md#parsefinitevalue-defaultvalue
    */
   function parseFinite(value: unknown): number | undefined;
+
   /**
    * Parses a complete decimal or scientific value and requires a finite result.
    *
@@ -474,6 +488,7 @@ declare namespace Numbers {
    * @see docs/API.md#parsesafeintegervalue-defaultvalue
    */
   function parseSafeInteger(value: unknown): number | undefined;
+
   /**
    * Parses signed decimal digits or accepts an already-represented safe integer, without
    * truncation.
@@ -498,6 +513,7 @@ declare namespace Numbers {
   interface RangeOptions {
     /** Includes the lower endpoint; defaults to `true`. */
     readonly includeMin?: boolean | undefined;
+
     /** Includes the upper endpoint; defaults to `true`. */
     readonly includeMax?: boolean | undefined;
   }
@@ -520,7 +536,7 @@ declare namespace Numbers {
   function clamp(value: number | Number, min: number | Number, max: number | Number): number;
 
   /**
-   * Determines whether a numeric value lies within finite, ordered bounds, including both
+   * Checks whether a numeric value lies within finite, ordered bounds, including both
    * endpoints by default.
    *
    * Genuine number boxes are accepted. Unsupported checked values, `NaN` and infinities return
@@ -636,12 +652,13 @@ declare namespace Numbers {
   interface CloseOptions {
     /** Finite nonnegative tolerance in the input's units; defaults to 0. */
     readonly absoluteTolerance?: number | undefined;
+
     /** Finite nonnegative relative tolerance; defaults to 1e-12. Values >=1 are allowed but permissive. */
     readonly relativeTolerance?: number | undefined;
   }
 
   /**
-   * Determines whether two numeric values are close under absolute or relative tolerance.
+   * Checks whether two numeric values are close under absolute or relative tolerance.
    *
    * Genuine number boxes are accepted without conversion hooks. Unsupported values return `false`.
    * Own options are validated even for equal or invalid inputs. Closeness is not transitive.

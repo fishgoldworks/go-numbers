@@ -1,4 +1,5 @@
 'use strict';
+
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -10,7 +11,8 @@ const { test } = require('node:test');
 const { digest } = require('../scripts/package-consumer');
 const filename = require.resolve('../scripts/pack-package');
 const localRequire = createRequire(filename);
-const archiveName = 'go-numbers-0.3.6.tgz';
+const metadata = require('../package.json');
+const archiveName = metadata.name + '-' + metadata.version + '.tgz';
 const npmCli = process.env.npm_execpath || path.join(path.dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
 
 function npm(args, cwd, extraEnv = {}) {
@@ -20,8 +22,10 @@ function npm(args, cwd, extraEnv = {}) {
     timeout: 30000,
     env: { ...process.env, ...extraEnv }
   });
+
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stdout + result.stderr);
+
   return result.stdout;
 }
 
@@ -29,17 +33,23 @@ async function fixture(check) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'go-numbers-packing-'));
   const built = path.join(directory, 'package');
   const destination = path.join(directory, 'artifacts');
+
   fs.mkdirSync(built);
   fs.mkdirSync(destination);
-  fs.writeFileSync(path.join(built, 'package.json'), JSON.stringify({ name: 'go-numbers', version: '0.3.6' }));
+  fs.writeFileSync(
+    path.join(built, 'package.json'),
+    JSON.stringify({ name: metadata.name, version: metadata.version })
+  );
   fs.writeFileSync(path.join(built, 'index.js'), "module.exports = 'new candidate';\n");
   const tarball = path.join(destination, archiveName);
   const oldArchive = Buffer.from('retained previous candidate');
   const oldRecord = JSON.stringify({ tarball: archiveName, sha256: 'previous candidate record' });
+
   fs.writeFileSync(tarball, oldArchive);
   fs.writeFileSync(tarball + '.json', oldRecord);
   fs.writeFileSync(path.join(destination, 'unrelated.txt'), 'retained artifact');
   const warnings = [];
+
   function load(overrides = {}) {
     const module = { exports: {} };
     const wrapper = vm.runInThisContext(
@@ -47,24 +57,40 @@ async function fixture(check) {
       { filename }
     );
     const requireDependency = (id) => {
-      if (id === 'node:fs') return overrides.fs || fs;
-      if (id === './build') return { build: async () => built };
-      if (id === './package-layout') return { root: directory };
-      if (id === './package-consumer') return { npm: overrides.npm || npm, digest };
+      if (id === 'node:fs') {
+        return overrides.fs || fs;
+      }
+
+      if (id === './build') {
+        return { build: async () => built };
+      }
+
+      if (id === './package-layout') {
+        return { root: directory };
+      }
+
+      if (id === './package-consumer') {
+        return { npm: overrides.npm || npm, digest };
+      }
+
       return localRequire(id);
     };
+
     wrapper(requireDependency, module, module.exports, {
       log() {},
       warn: (message) => warnings.push(message),
       error() {}
     });
+
     return module.exports.pack;
   }
+
   function unchanged() {
     assert.deepEqual(fs.readFileSync(tarball), oldArchive);
     assert.equal(fs.readFileSync(tarball + '.json', 'utf8'), oldRecord);
     assert.equal(fs.readFileSync(path.join(destination, 'unrelated.txt'), 'utf8'), 'retained artifact');
   }
+
   try {
     return await check({ directory, built, destination, tarball, load, unchanged, warnings });
   } finally {
@@ -79,13 +105,17 @@ test('packing creates fresh bytes even when npm dry-run is inherited', async () 
     // A real older npm archive makes a false successful reuse observable.
     npm(['pack', '--ignore-scripts', '--dry-run=false', '--json', '--pack-destination', destination], built);
     const previous = digest(tarball);
+
     fs.writeFileSync(path.join(built, 'index.js'), "module.exports = 'fresh candidate';\n");
     const packed = await load({ npm: (args, cwd) => npm(args, cwd, { npm_config_dry_run: 'true' }) })();
+
     assert.equal(packed, tarball);
     assert.notEqual(digest(packed), previous, 'a successful pack must not reuse the older archive');
     const record = JSON.parse(fs.readFileSync(packed + '.json', 'utf8'));
+
     assert.deepEqual(record, { tarball: archiveName, sha256: digest(packed) });
     const consumer = path.join(directory, 'consumer');
+
     fs.mkdirSync(consumer);
     fs.writeFileSync(path.join(consumer, 'package.json'), '{"private":true}');
     npm(
@@ -104,9 +134,11 @@ test('packing preserves the previous archive and record if record staging fails'
       ...fs,
       writeFileSync(target, ...args) {
         if (target.endsWith('.tgz.json')) throw failure;
+
         return fs.writeFileSync(target, ...args);
       }
     };
+
     await assert.rejects(load({ fs: io }), (error) => error === failure);
     unchanged();
   });
@@ -125,6 +157,7 @@ test('packing creates the first candidate without previous files', async () => {
 test('packing rejects a successful npm report with no fresh archive', async () => {
   await fixture(async ({ load, unchanged }) => {
     const report = () => JSON.stringify([{ filename: archiveName }]);
+
     await assert.rejects(load({ npm: report }));
     unchanged();
   });
@@ -138,9 +171,11 @@ test('packing restores both previous files when installing the second file fails
       renameSync(from, to) {
         if (from.endsWith('.tgz.json') && path.dirname(from).endsWith('output') && path.dirname(to) === destination)
           throw failure;
+
         return fs.renameSync(from, to);
       }
     };
+
     await assert.rejects(load({ fs: io }), (error) => error === failure);
     unchanged();
     assert.deepEqual(fs.readdirSync(destination).sort(), [archiveName, archiveName + '.json', 'unrelated.txt'].sort());
@@ -157,15 +192,19 @@ test('packing retains recovery files and both errors when rollback fails', async
         if (from.endsWith('.tgz.json') && path.dirname(from).endsWith('output') && path.dirname(to) === destination)
           throw activation;
         if (path.dirname(from).endsWith('previous') && from.endsWith('.tgz')) throw restoration;
+
         return fs.renameSync(from, to);
       }
     };
+
     await assert.rejects(load({ fs: io }), (error) => {
       assert.deepEqual(error.errors, [activation, restoration]);
       assert.match(error.message, /retained at/);
+
       return true;
     });
     const stage = fs.readdirSync(destination).find((name) => name.startsWith('.pack-'));
+
     assert.ok(stage, 'a failed rollback must retain the previous bytes');
     assert.equal(
       fs.readFileSync(path.join(destination, stage, 'previous', archiveName), 'utf8'),
@@ -192,9 +231,11 @@ test('packing cleanup failure after activation reports the retained stage withou
       ...fs,
       rmSync(target, ...args) {
         if (path.basename(target).startsWith('.pack-')) throw cleanup;
+
         return fs.rmSync(target, ...args);
       }
     };
+
     assert.equal(await load({ fs: io })(), tarball);
     assert.equal(JSON.parse(fs.readFileSync(tarball + '.json', 'utf8')).sha256, digest(tarball));
     assert.equal(warnings.length, 1);
@@ -212,6 +253,7 @@ test('packing preserves a falsy failure alongside a staging cleanup failure', as
         throw cleanup;
       }
     };
+
     await assert.rejects(
       load({
         fs: io,
@@ -221,6 +263,7 @@ test('packing preserves a falsy failure alongside a staging cleanup failure', as
       }),
       (error) => {
         assert.deepEqual(error.errors, [undefined, cleanup]);
+
         return true;
       }
     );
@@ -232,6 +275,7 @@ for (const failure of [undefined, null, false, 0, '']) {
   test('packing preserves a thrown ' + String(failure) + ' value and the previous candidate', async () => {
     await fixture(async ({ load, unchanged }) => {
       let rejected = false;
+
       try {
         await load({
           npm() {
@@ -242,6 +286,7 @@ for (const failure of [undefined, null, false, 0, '']) {
         rejected = true;
         assert.equal(error, failure);
       }
+
       assert.equal(rejected, true);
       unchanged();
     });

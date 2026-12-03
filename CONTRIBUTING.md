@@ -39,6 +39,9 @@ A supplied missing archive, or a mismatch with its adjacent digest record, fails
 without rebuilding or repacking. TypeScript NodeNext, Bundler and legacy fixtures
 are type-checked; separate valid default-import consumers are emitted and executed
 on contributor and exact consumer-floor runtimes.
+Unknown flags, missing candidate values and repeated `--tarball` selections fail
+before a candidate is selected or built; a misspelled full-mode flag cannot
+silently skip the browser gate.
 
 The verifier prepares its ignored `package/` directory from the selected archive
 before source, documentation and artifact checks, replacing stale generated output.
@@ -119,11 +122,19 @@ that exclusions are scoped to the project, not its parent directories.
 exact TypeScript version in `devDependencies`. It does not compile against the
 private root or silently substitute a different compiler. Consumer declarations
 support TypeScript 3.3 or later. CI separately runs `scripts/test-types-compat.js`
-against the same installed candidate with TypeScript 3.3.4000, 4.7.4, 5.0.4 and 5.8.3, checking
+against the same installed candidate with TypeScript 3.3.4000, 4.7.4, 5.0.4, 5.8.3, 6.0.2 and 7.0.2, checking
 the compiler-compatible contract fixtures and their required rejection cases.
 Node16/NodeNext resolution requires TypeScript 4.7 or later, and Bundler resolution
 requires 5.0 or later. The full module-resolution and emitted-consumer suite stays
 in `test:types` on the pinned compiler.
+
+The compatibility runner verifies the selected CLI version. TypeScript 7 uses
+the native CLI rather than an older JavaScript compiler API. Its CommonJS cases
+use NodeNext resolution, and its ES5 ambient-library cases use an ES2015 target;
+TypeScript 7 removed Node10 resolution and ES5 emit targets. TypeScript 6 retains
+the legacy cases with the compiler's explicit deprecation acknowledgement.
+These changes do not raise the consumer compiler floor or the pinned maintainer
+compiler. Positive cases and every expected rejection remain required.
 
 The NodeNext, Bundler and legacy CommonJS fixtures run with `strict`,
 `skipLibCheck: false`, `noUncheckedIndexedAccess`,
@@ -155,10 +166,27 @@ parser overloads merely to make every native function helper infer perfectly.
 ## Lint and formatting
 
 `lint` uses pinned ESLint correctness rules, TypeScript declaration rules and
-scoped CommonJS/ESM globals with zero warnings. `format:check` and `format` use
-Prettier for maintained JavaScript, TypeScript, JSON configuration and CI files.
+scoped CommonJS/ESM globals with zero warnings. `format:check` uses Prettier for
+maintained JavaScript, TypeScript, JSON configuration, documentation and CI files.
+`format` runs Prettier, applies only selected JSDoc and statement-padding fixes
+through the complete ESLint configuration, reports remaining errors/warnings,
+then runs a read-only Prettier check. Broader automatic fixes stay in `lint:fix`.
+Conditional returns require braced bodies; the formatter does not silently
+repair unrelated correctness rules.
+
+The readability adapter preserves next-line TypeScript/ESLint directives and
+refuses fixes that would change counted coverage spans. Unsafe gaps remain
+reported for explicit author reconciliation. Controls cover language/declaration
+scopes, trailing comments, directive behaviour, excluded bytes, unrelated fixable
+errors and a byte-identical second cycle. Parser roots are explicit so separate
+physical fixture projects cannot contaminate one another.
+
 Canonical Markdown templates/renderers retain ownership of aligned examples;
 generated packages, artefacts and historical prose are excluded from formatting.
+The byte-identical `scripts/lib/check-library-readme.cjs` copy keeps correctness
+lint but is excluded from local spacing/formatting changes; update it at its
+canonical owner. Generated `test/readability-fixture.ts` controls alone permit
+both TypeScript suppression forms to verify their targets.
 
 Maintainer-owned compatibility exceptions are limited to authored declaration
 namespaces/boxed `Number` types, TypeScript `import = require` contracts, and
@@ -167,6 +195,19 @@ public types and compiler tests; reconsider them only when those contracts chang
 Relative package imports remain intentional because published files cannot rely
 on application aliases. Mutation controls match exact unique token sequences, so
 formatter whitespace changes do not disable any curated regression.
+
+Standalone `test:package` compares installed metadata with the consumer-manifest
+generator and installed licence bytes with the canonical notice. Correct checkout
+metadata or an inventory entry alone does not verify what consumers installed.
+Release controls repack independently corrupted metadata/licence candidates and
+require the standalone gate to reject them.
+
+Consumer verification callbacks are synchronous. If verification and temporary
+directory cleanup both fail, the helper retains both original failures in an
+`AggregateError` and reports the retained directory. Verifier preparation does
+the same for copy/replacement and staging cleanup errors. A successful operation
+whose cleanup fails still reports that retained location and original cleanup
+cause. Falsy thrown values are preserved rather than mistaken for success.
 
 ## Focused and comparative checks
 
@@ -210,7 +251,7 @@ exceptions, and compiles TypeScript fences under both optional-property modes.
 Installed-package checks repeat these against the tarball contents. Only
 `docs/API.md` is included from `docs/`; contributor material stays in the repository.
 
-Predicates use “Determines whether…”. Parsing, text extraction, clamping and rounding
+Predicates use “Checks whether…”. Parsing, text extraction, clamping and rounding
 use their precise operation verbs; retrieving integer/fractional parts uses “Returns…”.
 Keep each opening consistent in the summary, reference, JSDoc and declaration tooltips.
 

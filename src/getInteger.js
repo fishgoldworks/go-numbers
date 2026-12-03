@@ -23,6 +23,7 @@ const parse = require('./parse');
  */
 function getInteger(value, defaultValue) {
   const number = parse(value);
+
   return Number.isFinite(number) ? Math.floor(number) : defaultValue;
 }
 

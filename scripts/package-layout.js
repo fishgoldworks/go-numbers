@@ -1,4 +1,5 @@
 'use strict';
+
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
@@ -10,13 +11,14 @@ const consumerFiles = [
   'README.md',
   'CHANGELOG.md',
   'LICENSE.md',
-  'MIGRATION.md',
   'docs/API.md'
 ];
+
 function consumerManifest(directory = root) {
   const metadata = JSON.parse(fs.readFileSync(path.join(directory, 'package.json'), 'utf8'));
   const api = require(path.join(directory, 'index.js'));
   const manifest = {};
+
   for (const key of ['name', 'version', 'description', 'author', 'license', 'homepage', 'repository', 'keywords'])
     manifest[key] = metadata[key];
   // Consumer bundlers may omit unused modules; importing the library requires no setup.
@@ -35,6 +37,7 @@ function consumerManifest(directory = root) {
     node: './index.mjs',
     default: './index.js'
   };
+
   manifest.exports = { '.': entry, './index.js': entry, './package.json': './package.json' };
   for (const name of Object.keys(api).filter((key) => typeof api[key] === 'function')) {
     const target = {
@@ -43,18 +46,29 @@ function consumerManifest(directory = root) {
       node: './esm/' + name + '.mjs',
       default: './src/' + name + '.js'
     };
+
     for (const alias of [name, 'src/' + name, 'src/' + name + '.js']) manifest.exports['./' + alias] = target;
   }
-  for (const name of ['Numbers', 'parseInt'])
-    for (const extension of ['', '.js'])
-      manifest.exports['./src/' + name + extension] = {
-        types: './src/' + name + '.d.ts',
-        default: './src/' + name + '.js'
-      };
+
+  for (const extension of ['', '.js']) {
+    // ESM consumers need the explicit namespace facade, rather than a host's
+    // incomplete synthetic named exports from the CommonJS aggregate.
+    manifest.exports['./src/Numbers' + extension] = {
+      ...entry,
+      require: { types: './src/Numbers.d.ts', default: './src/Numbers.js' },
+      default: './src/Numbers.js'
+    };
+    manifest.exports['./src/parseInt' + extension] = {
+      types: './src/parseInt.d.ts',
+      default: './src/parseInt.js'
+    };
+  }
+
   // Node 13.0 supports export arrays but predates conditional export objects.
   for (const [alias, target] of Object.entries(manifest.exports)) {
     if (typeof target !== 'string') manifest.exports[alias] = [target, target.default];
   }
+
   manifest.files = [
     '*.js',
     '*.mjs',
@@ -67,7 +81,6 @@ function consumerManifest(directory = root) {
     'README.md',
     'CHANGELOG.md',
     'LICENSE.md',
-    'MIGRATION.md',
     'docs/API.md'
   ];
   manifest.unpkg = manifest.jsdelivr = './dist/go-numbers.min.js';
@@ -114,22 +127,28 @@ function consumerManifest(directory = root) {
     'overrides',
     'resolutions'
   ];
+
   return Object.fromEntries(
     fields.filter((field) => Object.hasOwn(manifest, field)).map((field) => [field, manifest[field]])
   );
 }
+
 function functionEntries(directory = root) {
   const api = require(path.join(directory, 'index.js'));
   const files = new Map();
+
   for (const name of Object.keys(api).filter((key) => typeof api[key] === 'function')) {
     files.set(name + '.js', "'use strict';\nmodule.exports = require('./src/" + name + ".js');\n");
     // Physical declarations support legacy resolution without typesVersions,
     // which TypeScript 4.7 applies ahead of focused ESM export conditions.
     files.set(name + '.d.ts', `import ${name} = require('./src/${name}.js');\nexport = ${name};\n`);
     const facade = `import ${name} from '../src/${name}.js';\nexport { ${name} };\nexport default ${name};\n`;
+
     files.set('esm/' + name + '.mjs', facade);
     files.set('esm/' + name + '.d.mts', facade);
   }
+
   return files;
 }
+
 module.exports = { root, consumerFiles, consumerManifest, functionEntries };

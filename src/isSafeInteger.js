@@ -3,7 +3,7 @@
 const unwrapNumber = require('./internal/unwrapNumber');
 
 /**
- * Determines whether a value is an integer within the safe-integer bounds.
+ * Checks whether a value is an integer within the safe-integer bounds.
  *
  * The check applies to the number already represented in memory; it cannot recover previously
  * rounded digits. Primitive numbers and genuine `Number` boxes are supported; unrelated values

@@ -3,7 +3,7 @@
 const unwrapNumber = require('./internal/unwrapNumber');
 
 /**
- * Determines whether a value is a number greater than or equal to zero.
+ * Checks whether a value is a number greater than or equal to zero.
  *
  * Both signed zeros and positive infinity are accepted; `NaN` returns `false`. Primitive numbers
  * and genuine `Number` boxes are supported; unrelated values return `false` without conversion
@@ -18,6 +18,7 @@ const unwrapNumber = require('./internal/unwrapNumber');
  */
 function isZeroOrPositive(value) {
   const number = unwrapNumber(value);
+
   return number !== undefined && number >= 0;
 }
 

@@ -1,8 +1,10 @@
 'use strict';
+
 const path = require('node:path');
 const { runNodeTests } = require('./lib/test-runner');
 const { withPackedPackage, suppliedTarball } = require('./package-consumer');
 const args = process.argv.slice(2);
+
 if (args.length && (args.length !== 2 || !['--package', '--tarball'].includes(args[0])))
   throw Error('Usage: test:browser -- [--package DIRECTORY | --tarball FILE]');
 function check(directory) {
@@ -10,8 +12,10 @@ function check(directory) {
     ...process.env,
     GO_BROWSER_PACKAGE: directory
   });
+
   if (result.status !== 0) throw Error('Browser checks failed');
 }
+
 if (args[0] === '--package') check(path.resolve(args[1]));
 else
   withPackedPackage(({ directory }) => check(path.join(directory, 'node_modules/go-numbers')), suppliedTarball(args));

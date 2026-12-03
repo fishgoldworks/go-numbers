@@ -5,13 +5,16 @@
 const numbers = require('..');
 const { createHash } = require('node:crypto');
 const args = process.argv.slice(2);
+
 if (args.length !== 0 && (args.length !== 2 || args[0] !== '--family' || !['lcg', 'sha256'].includes(args[1]))) {
   throw new Error('Usage: node scripts/oracle-cases.js [--family lcg|sha256]');
 }
+
 const family = args[1] || 'lcg';
 const view = new DataView(new ArrayBuffer(8));
 let seed = 0x83f17d41;
 let counter = 0;
+
 function next() {
   if (family === 'sha256') {
     // Preserve the previously reviewed corpus exactly. The salt is an input
@@ -21,32 +24,43 @@ function next() {
       .digest()
       .readDoubleBE(0);
   }
+
   seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
   view.setUint32(0, seed);
   seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
   view.setUint32(4, seed);
+
   return view.getFloat64(0);
 }
+
 function text(value) {
   return Object.is(value, -0) ? '-0' : String(value);
 }
+
 const cases = [];
+
 function add(name, value, operand) {
   const result = numbers[name](value, operand);
   const bytes = Buffer.alloc(8);
+
   bytes.writeDoubleBE(result);
   cases.push([name, text(value), typeof operand === 'number' ? text(operand) : operand, bytes.toString('hex')]);
 }
+
 for (let i = 0; i < 10000; i++) {
   const value = next(),
     generatedStep = Math.abs(next());
+
   if (!Number.isFinite(value)) continue;
   const precision = (i % 633) - 308;
+
   for (const name of ['round', 'ceil', 'floor']) add(name, value, precision);
   const step = Number.isFinite(generatedStep) && generatedStep > 0 ? generatedStep : 0.25;
+
   add('roundTo', value, step);
   add('modulo', value, step);
 }
+
 const values = [
   0,
   -0,
@@ -85,9 +99,11 @@ const steps = [
   1e308,
   Number.MAX_VALUE
 ];
+
 for (const value of values)
   for (const step of steps) {
     add('roundTo', value, step);
     add('modulo', value, step);
   }
+
 console.log(JSON.stringify(cases));

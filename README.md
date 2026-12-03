@@ -7,7 +7,7 @@
 [![Source line coverage](https://img.shields.io/badge/coverage-100%25-brightgreen.svg)](#development)
 [![Documentation](https://img.shields.io/badge/docs-100%25-brightgreen.svg)](docs/API.md)
 
-- **Version:** [0.3.6](CHANGELOG.md)
+- **Version:** [1.0.0](CHANGELOG.md)
 - **Licence:** [MIT](LICENSE.md)
 
 Check for finite numbers with [`isFinite`](docs/API.md#isfinitevalue). Parse application
@@ -31,7 +31,6 @@ No runtime dependencies. TypeScript declarations included.
 - [Behaviour](#behaviour)
 - [TypeScript](#typescript)
 - [Performance](#performance)
-- [Migration](#migration)
 - [Development](#development)
 - [Further reading](#further-reading)
 - [Licence](#licence)
@@ -49,8 +48,6 @@ Using Yarn:
 ```sh
 yarn add go-numbers
 ```
-
-Upgrading from 0.0.1? See the [migration guide](MIGRATION.md).
 
 ### Runtime support
 
@@ -135,12 +132,12 @@ for the bundler checks and their limits.
 
 Load the browser bundle directly from jsDelivr, or save it to host on your own site. Neither option requires npm:
 
-- [Minified bundle](https://cdn.jsdelivr.net/npm/go-numbers@0.3.6/dist/go-numbers.min.js)
-- [Readable bundle](https://cdn.jsdelivr.net/npm/go-numbers@0.3.6/dist/go-numbers.js)
+- [Minified bundle](https://cdn.jsdelivr.net/npm/go-numbers@1.0.0/dist/go-numbers.min.js)
+- [Readable bundle](https://cdn.jsdelivr.net/npm/go-numbers@1.0.0/dist/go-numbers.js)
 
 To save a bundle locally, right-click its link and choose **Save link as…**. Opening a link normally displays the JavaScript file in your browser.
 
-These links use version 0.3.6 and stay on that version when newer releases are published. The example loads the bundle from jsDelivr; to host it yourself, replace the script URL with your saved file’s path, such as `./dist/go-numbers.min.js`.
+These links use version 1.0.0 and stay on that version when newer releases are published. The example loads the bundle from jsDelivr; to host it yourself, replace the script URL with your saved file’s path, such as `./dist/go-numbers.min.js`.
 
 The standalone UMD files `dist/go-numbers.js` (readable) and
 `dist/go-numbers.min.js` (minified) expose `goNumbers`, or return the same API
@@ -152,7 +149,7 @@ install polyfills.
 <!-- browser-example -->
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/go-numbers@0.3.6/dist/go-numbers.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/go-numbers@1.0.0/dist/go-numbers.min.js"></script>
 <script>
   const { isOdd, parseFinite, getFraction } = goNumbers;
   const result = [isOdd(-3), parseFinite('1.25e2'), parseFinite('125px', null), getFraction(12.345)];
@@ -194,18 +191,18 @@ return values, errors and examples.
 
 | API | Description | Returns |
 | --- | --- | --- |
-| [`isInteger(value)`](docs/API.md#isintegervalue) | Determines whether a value is a finite integer. | **`boolean`**<br><br>`true` if the represented numeric value is finite and integral; otherwise `false`. |
-| [`isSafeInteger(value)`](docs/API.md#issafeintegervalue) | Determines whether a value is an integer within the safe-integer bounds. | **`boolean`**<br><br>`true` if the numeric value is an integer within the safe-integer bounds; otherwise `false`. |
-| [`isFinite(value)`](docs/API.md#isfinitevalue) | Determines whether a value is a finite number. | **`boolean`**<br><br>`true` if the numeric value is finite; otherwise `false`. |
-| [`isInfinite(value)`](docs/API.md#isinfinitevalue) | Determines whether a value is positive or negative infinity. | **`boolean`**<br><br>`true` if the numeric value is `Infinity` or `-Infinity`; otherwise `false`. |
-| [`isNaN(value)`](docs/API.md#isnanvalue) | Determines whether a value is primitive `NaN`. | **`boolean`**<br><br>`true` if the value is primitive `NaN`; otherwise `false`. |
-| [`isEven(value)`](docs/API.md#isevenvalue) | Determines whether a value is an even integer. | **`boolean`**<br><br>`true` if the numeric value is a finite even integer; otherwise `false`. |
-| [`isOdd(value)`](docs/API.md#isoddvalue) | Determines whether a value is an odd integer. | **`boolean`**<br><br>`true` if the numeric value is a finite odd integer; otherwise `false`. |
-| [`isPositive(value)`](docs/API.md#ispositivevalue) | Determines whether a value is a number greater than zero. | **`boolean`**<br><br>`true` if the numeric value is greater than zero; otherwise `false`. |
-| [`isNegative(value)`](docs/API.md#isnegativevalue) | Determines whether a value is a number less than zero. | **`boolean`**<br><br>`true` if the numeric value is less than zero; otherwise `false`. |
-| [`isZero(value)`](docs/API.md#iszerovalue) | Determines whether a value is either signed zero. | **`boolean`**<br><br>`true` if the numeric value is `0` or `-0`; otherwise `false`. |
-| [`isZeroOrPositive(value)`](docs/API.md#iszeroorpositivevalue) | Determines whether a value is a number greater than or equal to zero. | **`boolean`**<br><br>`true` if the numeric value is zero or positive; otherwise `false`. |
-| [`isZeroOrNegative(value)`](docs/API.md#iszeroornegativevalue) | Determines whether a value is a number less than or equal to zero. | **`boolean`**<br><br>`true` if the numeric value is zero or negative; otherwise `false`. |
+| [`isInteger(value)`](docs/API.md#isintegervalue) | Checks whether a value is a finite integer. | **`boolean`**<br><br>`true` if the represented numeric value is finite and integral; otherwise `false`. |
+| [`isSafeInteger(value)`](docs/API.md#issafeintegervalue) | Checks whether a value is an integer within the safe-integer bounds. | **`boolean`**<br><br>`true` if the numeric value is an integer within the safe-integer bounds; otherwise `false`. |
+| [`isFinite(value)`](docs/API.md#isfinitevalue) | Checks whether a value is a finite number. | **`boolean`**<br><br>`true` if the numeric value is finite; otherwise `false`. |
+| [`isInfinite(value)`](docs/API.md#isinfinitevalue) | Checks whether a value is positive or negative infinity. | **`boolean`**<br><br>`true` if the numeric value is `Infinity` or `-Infinity`; otherwise `false`. |
+| [`isNaN(value)`](docs/API.md#isnanvalue) | Checks whether a value is primitive `NaN`. | **`boolean`**<br><br>`true` if the value is primitive `NaN`; otherwise `false`. |
+| [`isEven(value)`](docs/API.md#isevenvalue) | Checks whether a value is an even integer. | **`boolean`**<br><br>`true` if the numeric value is a finite even integer; otherwise `false`. |
+| [`isOdd(value)`](docs/API.md#isoddvalue) | Checks whether a value is an odd integer. | **`boolean`**<br><br>`true` if the numeric value is a finite odd integer; otherwise `false`. |
+| [`isPositive(value)`](docs/API.md#ispositivevalue) | Checks whether a value is a number greater than zero. | **`boolean`**<br><br>`true` if the numeric value is greater than zero; otherwise `false`. |
+| [`isNegative(value)`](docs/API.md#isnegativevalue) | Checks whether a value is a number less than zero. | **`boolean`**<br><br>`true` if the numeric value is less than zero; otherwise `false`. |
+| [`isZero(value)`](docs/API.md#iszerovalue) | Checks whether a value is either signed zero. | **`boolean`**<br><br>`true` if the numeric value is `0` or `-0`; otherwise `false`. |
+| [`isZeroOrPositive(value)`](docs/API.md#iszeroorpositivevalue) | Checks whether a value is a number greater than or equal to zero. | **`boolean`**<br><br>`true` if the numeric value is zero or positive; otherwise `false`. |
+| [`isZeroOrNegative(value)`](docs/API.md#iszeroornegativevalue) | Checks whether a value is a number less than or equal to zero. | **`boolean`**<br><br>`true` if the numeric value is zero or negative; otherwise `false`. |
 
 ### Parsing
 
@@ -228,8 +225,8 @@ return values, errors and examples.
 | API | Description | Returns |
 | --- | --- | --- |
 | [`clamp(value, min, max)`](docs/API.md#clampvalue-min-max) | Clamps a numeric value to inclusive, finite, ordered bounds. | **`number`**<br><br>The input number when in range, otherwise the nearest bound. `NaN` stays `NaN`; the selected value's zero sign is preserved. |
-| [`isInRange(value, min, max, options?)`](docs/API.md#isinrangevalue-min-max-options) | Determines whether a numeric value lies within finite, ordered bounds, including both endpoints by default. | **`boolean`**<br><br>`true` if the finite numeric value satisfies the configured endpoint rules; otherwise `false`. |
-| [`isClose(a, b, options?)`](docs/API.md#isclosea-b-options) | Determines whether two numeric values are close under absolute or relative tolerance. | **`boolean`**<br><br>`true` if the numbers are identical or satisfy either tolerance; otherwise `false`. `NaN` never matches, and infinities match only themselves. |
+| [`isInRange(value, min, max, options?)`](docs/API.md#isinrangevalue-min-max-options) | Checks whether a numeric value lies within finite, ordered bounds, including both endpoints by default. | **`boolean`**<br><br>`true` if the finite numeric value satisfies the configured endpoint rules; otherwise `false`. |
+| [`isClose(a, b, options?)`](docs/API.md#isclosea-b-options) | Checks whether two numeric values are close under absolute or relative tolerance. | **`boolean`**<br><br>`true` if the numbers are identical or satisfy either tolerance; otherwise `false`. `NaN` never matches, and infinities match only themselves. |
 
 ### Rounding and modulo
 
@@ -293,11 +290,16 @@ the callback and quantity-field walkthroughs.
 
 ## TypeScript
 
-Consumer declarations support TypeScript 3.3 or later; the compatibility suite tests 3.3.4000 and the pinned contributor compiler. Node16/NodeNext resolution requires TypeScript 4.7 or later, and Bundler resolution requires 5.0 or later.
+TypeScript declarations are included; no separate `@types` package is required.
 
-Declarations support CommonJS, NodeNext ESM and bundler resolution. Generic
-fallbacks preserve their type. Safe parsers can fail even for numeric inputs,
-so their return types include the fallback or `undefined`.
+Generic fallbacks preserve their type. Safe parsers can fail even for numeric
+inputs, so their return types include the fallback or `undefined`. Predicates
+return booleans and do not narrow the input type.
+
+Consumer declarations support TypeScript 3.3 or later. Node16/NodeNext resolution
+requires TypeScript 4.7 or later, and Bundler resolution requires 5.0 or later.
+See [TypeScript](docs/API.md#typescript) for the tested compiler matrix,
+module-resolution requirements and detailed typing contracts.
 
 ```typescript
 import { parseFinite, parseSafeInteger } from 'go-numbers';
@@ -320,70 +322,75 @@ See the [performance and safety notes](docs/API.md#performance-and-safety) for
 algorithm limits. The source checkout also includes `docs/performance.md` for historical
 measurements and benchmark methodology.
 
-## Migration
-
-- Use the documented [root and function subpaths](#function-subpaths) and supported
-  [runtime environments](#runtime-support).
-- Review the [changed inputs and results](MIGRATION.md#review-changed-inputs-and-results),
-  including non-coercing predicates, parser boundaries, fallback values and number parts.
-- Replace the unfinished random functions with an application-selected implementation.
-
-See [all upgrade steps from 0.0.1](MIGRATION.md#upgrade-from-001-to-036).
-
 ## Development
 
-Use the Node.js version in `.nvmrc` for development. Node.js 22.16.0 or later on
-the 22.x line, or Node.js 24 or later, is required by the pinned lint tools and
-coverage-threshold flags. Python 3.9+ is required for the full numerical-oracle gate.
+Use npm for development and the Node.js version in `.nvmrc`. Contributor tools
+require Node.js 22.16.0 or later on the 22.x line, or Node.js 24 or later. This is
+separate from [consumer runtime support](#runtime-support). Contributor checks use
+TypeScript 5.8.3 and esbuild 0.25.5.
 
 ```sh
 npm ci
-npx playwright install chromium firefox webkit
-npm run verify
-npm run verify:all
+npm run build
+npm test
 ```
 
-The coverage badge reports executable source-line coverage. The verification gate
-also requires 100% runtime branch and function coverage. The documentation badge
-reports checked reference sections for all 27 callable exports and
-8 constants; it does not claim exhaustive behavioural testing.
+Edit `scripts/README.template.md` and `scripts/API.template.md`. `npm run build`
+regenerates `README.md` and `docs/API.md`, then assembles the complete consumer
+package under `package/`, including browser bundles in `package/dist/`. Runtime
+entries and declarations remain authored. Use `npm run docs` for documentation-only
+updates.
 
-`verify` checks lint, formatting, syntax and metadata, generated documentation and examples, runtime
-coverage, declarations, installed-package and bundler consumers, numerical oracles
-and curated mutations. `verify:all` also runs both standalone browser bundles and
-the README example in Chromium, Firefox and WebKit. CI is configured for
-Node.js 22 and 24 on Linux and Windows; configuration alone is not a passing run.
-
-Runtime entries and declarations remain authored. `build` generates a complete,
-self-contained `package/` with export mappings, ESM function entries and Node 8 wrappers.
-The development root is private. To try a local candidate:
+The development root is private; `prepack` and `prepublishOnly` reject packing or
+publishing it. Build a local archive from the library checkout:
 
 ```sh
 npm run pack:package
-npm install ./artifacts/go-numbers-0.3.6.tgz
 ```
 
-`prepack` and `prepublishOnly` reject packing or publishing the development root.
-`verify` and `verify:all` build and pack one candidate and reuse its SHA-256-identified
-tarball. Pass an existing candidate with `-- --tarball <path>`; a missing supplied
-archive fails immediately. Set `NODE8_BIN` to Node 8.0.0, `NODE_ESM_BIN` to
-Node 12.17.0, `NODE13_ESM_BIN` to Node 13.2.0 and
-`NODE13_UNFLAGGED_ESM_BIN` to Node 13.7.0 for exact runtime checks. `test:types`
-executes compiled default imports on Node 8.0.0 (CommonJS), Node 12.17.0 (ESM),
-and the contributor runtime.
+Then, from a separate consumer project, install the archive using its absolute path:
 
-Edit `scripts/README.template.md` for the overview and `scripts/API.template.md`
-for the reference and derived summary, then run `npm run docs`. The pinned
-development tools are TypeScript 5.8.3 and esbuild 0.25.5.
+```sh
+npm install "/absolute/path/to/go-numbers/artifacts/go-numbers-1.0.0.tgz"
+```
 
-See the [contributor guide](https://github.com/fishgoldworks/go-numbers/blob/master/CONTRIBUTING.md)
-for the complete setup, validation and release workflow.
+The standard verification gate requires Python 3.9+ and exact runtime executables.
+Set `NODE8_BIN` to Node 8.0.0, `NODE_ESM_BIN` to Node 12.17.0,
+`NODE13_ESM_BIN` to Node 13.2.0 and `NODE13_UNFLAGGED_ESM_BIN` to Node 13.7.0.
+After setting those paths, run:
+
+```sh
+npm run verify
+```
+
+`npm run verify` checks lint, formatting, syntax and metadata, generated documentation
+and examples, source coverage, declarations, build recovery, package contents and
+installed consumers. It also runs bundler checks, numerical oracles and curated
+mutations. `npm run verify:all` adds Chromium, Firefox and WebKit checks against the
+same archive, including both browser bundles and the README example. Install the
+pinned browser engines first with `npx playwright install chromium firefox webkit`
+(add `--with-deps` on Linux).
+
+Both gates build and pack one candidate and reuse its SHA-256-identified tarball.
+Pass an existing candidate with `-- --tarball <path>`; a missing supplied archive
+fails immediately. CI is configured for Node.js 22 and 24 on Linux and Windows;
+configuration alone is not a passing run.
+
+The coverage badge measures executable source-line coverage. The documentation
+badge measures public API reference coverage. Neither badge guarantees correctness
+for every input. Verification additionally requires 100% runtime branch and
+function coverage.
+
+See the [development guide](https://github.com/fishgoldworks/go-numbers/blob/master/CONTRIBUTING.md)
+for browser setup, exact-runtime selection, build recovery, candidate handling and
+benchmark procedures. The source checkout also includes `docs/test-coverage.md`
+for maintained regression responsibilities.
 
 ## Further reading
 
-- [Full API documentation](docs/API.md)
-- [Changelog](CHANGELOG.md)
-- Source checkout test coverage map: `docs/test-coverage.md`
+- [Full API documentation](docs/API.md): signatures, parameters, examples and behavioural contracts.
+- [Changelog](CHANGELOG.md): release changes and published history.
+- [Development guide](https://github.com/fishgoldworks/go-numbers/blob/master/CONTRIBUTING.md): contributor setup, verification, release and benchmark procedures.
 
 ## Licence
 

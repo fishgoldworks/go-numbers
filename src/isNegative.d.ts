@@ -1,7 +1,7 @@
 import Numbers = require('../index.js');
 
 /**
- * Determines whether a value is a number less than zero.
+ * Checks whether a value is a number less than zero.
  *
  * Negative infinity is accepted; both signed zeros and `NaN` return `false`. Primitive numbers
  * and genuine `Number` boxes are supported; unrelated values return `false` without conversion

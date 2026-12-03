@@ -1,4 +1,5 @@
 'use strict';
+
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -8,6 +9,7 @@ const { test } = require('node:test');
 const filename = path.join(__dirname, 'build.js');
 const localRequire = createRequire(filename);
 const project = path.basename(path.resolve(__dirname, '..'));
+
 // Execute the actual build body with isolated dependency seams: no filesystem mutation.
 for (const value of [undefined, null, false, 0, '']) {
   for (const cleanupFails of [false, true]) {
@@ -18,10 +20,12 @@ for (const value of [undefined, null, false, 0, '']) {
       const fail = () => {
         throw value;
       };
+
       const remove = () => {
         removed = true;
         if (cleanupFails) throw cleanupError;
       };
+
       const staged = path.join(__dirname, 'virtual-staging-never-written');
       const fakeFs = {
         ...fs,
@@ -47,15 +51,35 @@ for (const value of [undefined, null, false, 0, '']) {
         }
       };
       const stubRequire = (id) => {
-        if (id === 'node:fs') return fakeFs;
-        if (id === 'node:fs/promises') return fakePromises;
-        if (id === 'esbuild') return { build: async () => fail() };
-        if (id === './docs' || id === './docs.js') return { generate() {} };
-        if (id === './test-artifacts' || id === './test-artifacts.js') return { validate: async () => fail() };
-        if (id === './package-layout' && project === 'go-arrays') return { generatePackage: fail };
+        if (id === 'node:fs') {
+          return fakeFs;
+        }
+
+        if (id === 'node:fs/promises') {
+          return fakePromises;
+        }
+
+        if (id === 'esbuild') {
+          return { build: async () => fail() };
+        }
+
+        if (id === './docs' || id === './docs.js') {
+          return { generate() {} };
+        }
+
+        if (id === './test-artifacts' || id === './test-artifacts.js') {
+          return { validate: async () => fail() };
+        }
+
+        if (id === './package-layout' && project === 'go-arrays') {
+          return { generatePackage: fail };
+        }
+
         return localRequire(id);
       };
+
       let source = fs.readFileSync(filename, 'utf8');
+
       if (project === 'go-arrays') source = source.replace(/main\(\);\s*$/, 'module.exports = main;');
       if (project === 'go-providers') source = source.replace(/main\(\)\.catch\([\s\S]*$/, 'module.exports = main;');
       const module = { exports: {} };
@@ -63,9 +87,11 @@ for (const value of [undefined, null, false, 0, '']) {
         '(function(require,module,exports,__dirname,__filename,process){' + source + '\n})',
         { filename }
       );
+
       wrapper(stubRequire, module, module.exports, __dirname, filename, { argv: ['node', filename] });
       const build = typeof module.exports === 'function' ? module.exports : module.exports.build;
       let failed = false;
+
       try {
         await build();
       } catch (error) {
@@ -76,6 +102,7 @@ for (const value of [undefined, null, false, 0, '']) {
           assert.equal(error.cause, cleanupError);
         } else assert.equal(error, value);
       }
+
       assert.equal(failed, true, 'a thrown falsy value must reject the build');
       assert.equal(removed, true, 'staged cleanup still runs');
       assert.equal(replaced, false, 'failed staging cannot replace usable output');

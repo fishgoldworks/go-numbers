@@ -8,18 +8,32 @@ const readOptions = require('./internal/readOptions');
 function compare(a, b, absoluteTolerance, relativeTolerance) {
   const left = unwrapNumber(a);
   const right = unwrapNumber(b);
-  if (left === undefined || right === undefined) return false;
-  if (left === right) return true;
-  if (!Number.isFinite(left) || !Number.isFinite(right)) return false;
+
+  if (left === undefined || right === undefined) {
+    return false;
+  }
+
+  if (left === right) {
+    return true;
+  }
+
+  if (!Number.isFinite(left) || !Number.isFinite(right)) {
+    return false;
+  }
 
   const difference = Math.abs(left - right);
-  if (difference <= absoluteTolerance) return true;
+
+  if (difference <= absoluteTolerance) {
+    return true;
+  }
+
   const scale = Math.max(Math.abs(left), Math.abs(right));
-  // For distinct finite Numbers the normalized distance cannot underflow to
+  // For distinct finite Numbers the normalised distance cannot underflow to
   // zero. Dividing avoids relativeTolerance * scale rounding UP a subnormal
   // threshold (or overflowing). Opposite large signs can overflow subtraction,
-  // so normalize each operand before subtracting in that case only.
+  // so normalise each operand before subtracting in that case only.
   const relativeDistance = Number.isFinite(difference) ? difference / scale : Math.abs(left / scale - right / scale);
+
   return relativeDistance <= relativeTolerance;
 }
 
@@ -31,9 +45,11 @@ function withOptions(a, b, options) {
     0,
     1e-12
   );
+
   if (typeof absoluteTolerance !== 'number' || typeof relativeTolerance !== 'number') {
     throw new TypeError('Tolerances must be primitive numbers.');
   }
+
   if (
     !Number.isFinite(absoluteTolerance) ||
     absoluteTolerance < 0 ||
@@ -42,11 +58,12 @@ function withOptions(a, b, options) {
   ) {
     throw new RangeError('Tolerances must be finite and nonnegative.');
   }
+
   return compare(a, b, absoluteTolerance, relativeTolerance);
 }
 
 /**
- * Determines whether two numeric values are close under absolute or relative tolerance.
+ * Checks whether two numeric values are close under absolute or relative tolerance.
  *
  * Genuine number boxes are accepted without conversion hooks. Unsupported values return `false`.
  * Own options are validated even for equal or invalid inputs. Closeness is not transitive.

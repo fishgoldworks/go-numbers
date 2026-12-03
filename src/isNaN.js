@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Determines whether a value is primitive `NaN`.
+ * Checks whether a value is primitive `NaN`.
  *
  * Unlike the other numeric predicates, this does not unwrap `Number` boxes. Boxed `NaN` returns `false`. This follows
  * `Number.isNaN`, not the coercing global `isNaN`.

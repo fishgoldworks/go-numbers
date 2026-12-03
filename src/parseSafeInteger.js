@@ -26,18 +26,33 @@ const toNumericInput = require('./internal/toNumericInput');
  */
 function parseSafeInteger(value, defaultValue) {
   const input = toNumericInput(value);
-  if (typeof input === 'number') return Number.isSafeInteger(input) ? input : defaultValue;
-  if (typeof input !== 'string') return defaultValue;
+
+  if (typeof input === 'number') {
+    return Number.isSafeInteger(input) ? input : defaultValue;
+  }
+
+  if (typeof input !== 'string') {
+    return defaultValue;
+  }
 
   const first = input.charCodeAt(0);
   let index = first === 43 || first === 45 ? 1 : 0;
-  if (index === input.length) return defaultValue;
+
+  if (index === input.length) {
+    return defaultValue;
+  }
+
   for (; index < input.length; index++) {
     const code = input.charCodeAt(index);
-    if (code < 48 || code > 57) return defaultValue;
+
+    if (code < 48 || code > 57) {
+      return defaultValue;
+    }
   }
+
   // Validate the text first so that 1.0000000000000001 cannot silently become 1.
   const number = Number(input);
+
   return Number.isSafeInteger(number) ? number : defaultValue;
 }
 

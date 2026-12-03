@@ -1,6 +1,8 @@
 'use strict';
+
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
+
 test('ordinary parsers and exact step rounding work without the optional BigInt host capability', () => {
   const native = require('..');
   const values = [
@@ -17,16 +19,19 @@ test('ordinary parsers and exact step rounding work without the optional BigInt 
   ];
   const steps = [Number.MIN_VALUE, 2e-323, 2.5e-300, 0.03, 0.25, 3, 3e100, 2.5e307, Number.MAX_VALUE];
   const cases = [];
+
   for (const value of values)
     for (const step of steps)
       for (const sign of [1, -1]) cases.push([sign * value, step, native.roundTo(sign * value, step)]);
   const captured = global.BigInt;
   const moduleId = require.resolve('../src/internal/toParseInput');
   const previous = require.cache[moduleId];
+
   try {
     global.BigInt = undefined;
     delete require.cache[moduleId];
     const parseInput = require('../src/internal/toParseInput');
+
     assert.equal(parseInput('12.5'), '12.5');
     assert.equal(parseInput({ toString: () => '12px' }), '12px');
     assert.equal(parseInput(new String('1')), '1');
@@ -40,6 +45,7 @@ test('ordinary parsers and exact step rounding work without the optional BigInt 
     global.BigInt = captured;
     require.cache[moduleId] = previous;
   }
+
   assert.equal(native.parse(Object(BigInt(12)), null), null);
 });
 
@@ -53,6 +59,7 @@ test('roundTo cached BigInt grid remains valid when BigInt availability changes'
   assert.equal(numbers.roundTo(value, step), expected);
 
   const captured = global.BigInt;
+
   try {
     global.BigInt = undefined;
     assert.equal(numbers.roundTo(value, step), expected);

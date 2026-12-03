@@ -1,4 +1,5 @@
 'use strict';
+
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -9,6 +10,7 @@ const root = path.resolve(__dirname, '..');
 
 function fixture(source, options = {}) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'go-numbers-runner-'));
+
   try {
     fs.cpSync(path.join(root, 'scripts'), path.join(directory, 'scripts'), { recursive: true });
     fs.writeFileSync(
@@ -28,7 +30,9 @@ function fixture(source, options = {}) {
       fs.mkdirSync(path.join(directory, name), { recursive: true });
       fs.writeFileSync(path.join(directory, name, 'experiment.js'), 'local experiment, not a module');
     }
+
     const env = { ...process.env };
+
     delete env.NODE_TEST_CONTEXT;
     delete env.NODE_V8_COVERAGE;
     if (options.nodeOptions) env.NODE_OPTIONS = options.nodeOptions;
@@ -51,7 +55,9 @@ function fixture(source, options = {}) {
       encoding: 'utf8',
       timeout: 15000
     });
+
     assert.ifError(run.error);
+
     return run;
   } finally {
     assert.equal(path.dirname(path.resolve(directory)), path.resolve(os.tmpdir()));
@@ -74,6 +80,7 @@ for (const [label, source] of [
 ])
   test('ordinary tests reject early zero exit ' + label, () => {
     const run = fixture(source);
+
     assert.notEqual(run.status, 0, 'an interrupted test worker must not produce a green suite');
   });
 
@@ -81,26 +88,31 @@ test('ordinary tests preserve natural completion, skips, todos and ordinary chil
   const run = fixture(
     "const { test, after } = require('node:test'); const assert = require('node:assert/strict'); test('pass', () => assert.equal(require('node:child_process').spawnSync(process.execPath, ['-e', 'process.exit(0)']).status, 0)); test('ordinary fork', async () => { const child = require('node:child_process').fork(require('node:path').join(__dirname, '../child.cjs'), [], {stdio:'ignore'}); const [code] = await require('node:events').once(child, 'exit'); assert.equal(code, 0); }); after(async () => { await new Promise(setImmediate); }); test.skip('skip', () => {}); test.todo('todo');"
   );
+
   assert.equal(run.status, 0, run.stdout + run.stderr);
 });
 
 test('ordinary tests propagate actual assertion failures and reject an empty discovery', () => {
   assert.notEqual(fixture("require('node:test')('failure', () => { throw Error('required failure'); });").status, 0);
   const empty = fixture(null);
+
   assert.notEqual(empty.status, 0, 'an empty test discovery must not pass');
   assert.match(empty.stderr, /No ordinary JavaScript test files/);
 });
 
 const covered =
   "require('node:test')('covered sources', async () => { const a = require('../index.js'); const b = await import('../index.mjs'); require('node:assert/strict').equal(a() + b.default(), 2); });";
+
 test('coverage rejects an entirely unmeasured maintained module despite otherwise 100% totals', () => {
   const run = fixture(covered, { coverage: true, missingModule: true });
+
   assert.notEqual(run.status, 0, 'Node only measures loaded files; missing modules must invalidate coverage');
   assert.match(run.stdout + run.stderr, /Missing source coverage entry.*unmeasured/);
 });
 
 test('coverage accepts complete source measurements and excludes nested experiments', () => {
   const run = fixture(covered, { coverage: true });
+
   assert.equal(run.status, 0, run.stdout + run.stderr);
 });
 
@@ -112,11 +124,13 @@ test('test isolation overrides cannot bypass completion checks through native fl
     ['--experimental_test_isolation=none']
   ]) {
     const run = fixture('process.exit(0);', { extraArgs });
+
     assert.notEqual(run.status, 0, 'disabled isolation must not bypass the worker completion guard');
   }
 });
 
 test('inherited disabled isolation cannot bypass completion checks', () => {
   const run = fixture('process.exit(0);', { nodeOptions: '--experimental-test-isolation=none' });
+
   assert.notEqual(run.status, 0, 'the independent runner must retain guarded worker isolation');
 });

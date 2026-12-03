@@ -1,8 +1,28 @@
 # Test coverage
 
-This guide describes the maintained behavioral partitions and independent references.
+This guide describes the maintained behavioural partitions and independent references.
 See [contributor guide](../CONTRIBUTING.md) for commands and prerequisites.
 Finite test corpora provide evidence, not a proof for all JavaScript inputs.
+
+## Tooling and installed-package controls
+
+Readability controls exercise the complete formatter/lint configuration across
+JavaScript, TypeScript and declaration scopes, documented units and trailing
+comments, next-line compiler/linter directives, actual counted coverage spans,
+exclusions, unrelated fixable errors and a byte-identical second cycle. Braced
+return guards have positive and rejection controls; selected formatting fixes
+do not silently apply broader lint corrections.
+
+Standalone package checks compare installed metadata and licence bytes with
+their canonical owners. Release controls independently repack corrupted fields
+or notices and require the standalone command to reject them. Correct checkout
+files and archive filenames alone are insufficient evidence.
+
+Consumer and verifier preparation controls combine primary and cleanup errors,
+including falsy thrown values and nested replacement failures, and require both
+errors plus the retained location. Valid-use paths keep their results. Verifier
+argument controls reject typos and ambiguous candidate selection before packing,
+and confirm that full mode retains the standard gate before adding browsers.
 
 ## Parser and conversion partitions
 
@@ -31,6 +51,21 @@ Finite test corpora provide evidence, not a proof for all JavaScript inputs.
 - Legacy conversion getter/method exceptions preserve any thrown value, including
   undefined, NaN and symbols. Receiver and zero-argument invocation are checked.
   Safer parsers/predicates never invoke these arbitrary conversion hooks.
+
+Numeric predicate tests count getter, conversion-method and proxy-trap calls before
+throwing, including on genuine boxes whose numeric value makes a predicate return
+`false`. A curated mutation deliberately invokes and catches a conversion hook
+while preserving the boolean result; the zero-call assertion must still reject it.
+The same counters cover genuine Number/String boxes in parsing and number-part
+checks. Two parser mutations deliberately catch forbidden box-hook errors and
+return the original numeric/string payload; zero-read assertions must reject both.
+Step/modulus fixtures also count second-operand hooks and rejected-proxy reads,
+including repeated boxed steps after the primitive grid is cached. Two arithmetic
+mutations catch forbidden configuration-hook errors while preserving outputs.
+State tests interleave grid replacement and scratch-word correction with rejected
+calls, then check later results against exact references.
+Bounds and both comparison operands have the same zero-read/call assertions;
+representative mutations preserve their outputs while invoking forbidden hooks.
 
 ## Numeric partitions and references
 
@@ -72,6 +107,8 @@ per call with the correct receiver. Unknown string/symbol keys report useful
 messages without evaluating unknown values. Explicit undefined uses defaults.
 Options are not mutated. Proxy failures and thrown primitive/object values
 propagate. Invalid configuration is checked before equal/invalid-value shortcuts.
+Nested option-getter calls also check that each invocation keeps its own defaults
+and values. A shared-tuple mutation must fail even when serial calls still work.
 
 ## TypeScript and consumer contracts
 
@@ -80,6 +117,20 @@ against all 81 individual/compatibility paths. They supplement the existing
 consumer fixtures. The CJS contract also runs under legacy Node resolution.
 The three tested configurations are NodeNext CJS/ESM, Bundler ESM resolution and
 legacy CommonJS/Node resolution; these are compilation checks, not browser bundles.
+
+The compatibility matrix retains TypeScript 3.3.4000, 4.7.4, 5.0.4 and the pinned
+5.8.3 compiler, and checks 6.0.2 plus the native 7.0.2 CLI. Version output binds
+each run to its selected compiler; native diagnostics must match every required
+rejection location. Launch errors, reported signals, unexpected statuses and
+unexpected diagnostics reject the run; a compiler's output is not authentication
+against a deliberately fabricated stream. TypeScript 7 uses supported NodeNext/Bundler modes and an ES2015 target for
+ES5-only ambient checks. Its removed Node10/ES5 emit options are not consumer
+declaration failures.
+
+Emitted ESM consumers import named values through both legacy aggregate aliases,
+and exact-runtime consumers compare their entire namespaces and default identity
+with the root. This catches declarations that compile while host-synthesised
+CommonJS named exports fail during native module loading.
 
 Return types preserve null, undefined, false, string/bigint literals, general
 bigint, unique symbols, readonly records/tuples and function fallbacks. Predicate
@@ -100,3 +151,14 @@ Install pinned engines with `npx playwright install chromium firefox webkit`, th
 `npm run test:browser -- --tarball /path/to/package.tgz` for the installed browser matrix.
 `verify:all` reuses its exact candidate for Chromium, Firefox and WebKit and executes
 the script-tag README example. Existing native-module and other consumer checks remain in place.
+
+Capability tests remove optional globals before the entire import graph loads,
+including retained and foreign-realm values. Source and installed root/focused
+CommonJS/ESM paths also combine the last BigInt brand-method fallback with missing
+BigInt, Symbol, Proxy, collections and BigInt views. A curated mutation verifies
+that this fallback does not silently depend on the missing Symbol global.
+Both standalone files run independent and combined absence profiles in every
+browser engine. Forbidden conversion hooks count reads before throwing, so a
+swallowed exception cannot conceal an observable side effect. These checks do
+not imply support without required baseline built-ins or make caller getters a
+sandbox.

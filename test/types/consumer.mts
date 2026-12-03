@@ -116,6 +116,7 @@ const extendedArithmetic: number[] = [
   moduloLegacy(-15, 360),
   numbers.roundTo(1.37, 0.25)
 ];
+
 // @ts-expect-error a positive step still must be supplied
 roundTo(1);
 // @ts-expect-error modulo requires numeric inputs, not strings

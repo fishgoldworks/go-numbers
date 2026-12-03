@@ -26,6 +26,7 @@ const scanNumber = require('./internal/scanNumber');
 function parseFinite(value, defaultValue) {
   const input = toNumericInput(value);
   const number = typeof input === 'string' ? scanNumber(input, true) : input;
+
   return Number.isFinite(number) ? number : defaultValue;
 }
 

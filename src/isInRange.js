@@ -5,7 +5,7 @@ const checkBounds = require('./internal/checkBounds');
 const readOptions = require('./internal/readOptions');
 
 /**
- * Determines whether a numeric value lies within finite, ordered bounds, including both
+ * Checks whether a numeric value lies within finite, ordered bounds, including both
  * endpoints by default.
  *
  * Genuine number boxes are accepted. Unsupported checked values, `NaN` and infinities return
@@ -29,16 +29,22 @@ const readOptions = require('./internal/readOptions');
 function isInRange(value, min, max, options) {
   const low = unwrapNumber(min);
   const high = unwrapNumber(max);
+
   checkBounds(low, high);
+
   let includeMin = true;
   let includeMax = true;
+
   if (options !== undefined) {
     [includeMin, includeMax] = readOptions(options, 'includeMin', 'includeMax', true, true);
+
     if (typeof includeMin !== 'boolean' || typeof includeMax !== 'boolean') {
       throw new TypeError('includeMin and includeMax must be booleans.');
     }
   }
+
   const number = unwrapNumber(value);
+
   return (
     Number.isFinite(number) &&
     (includeMin ? number >= low : number > low) &&

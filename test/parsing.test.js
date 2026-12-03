@@ -113,8 +113,10 @@ const strictInvalid = [
   '−1',
   '1\0'
 ];
+
 for (const name of ['parse', 'parseStrict']) {
   const parse = numbers[name];
+
   for (const [input, expected] of valid) {
     test(`${name}: accepts ${JSON.stringify(input)}`, () => {
       assert.ok(Object.is(parse(input, 99), expected));
@@ -122,6 +124,7 @@ for (const name of ['parse', 'parseStrict']) {
       assert.ok(Object.is(parse(vm.runInNewContext('new String(input)', { input }), 99), expected));
     });
   }
+
   for (const number of [0, -0, 1.25, -1.25, Number.MIN_VALUE, Number.MAX_VALUE, Infinity, -Infinity, NaN]) {
     test(`${name}: preserves primitive/boxed number ${Object.is(number, -0) ? '-0' : number}`, () => {
       assert.ok(Object.is(parse(number, 99), number));
@@ -129,19 +132,23 @@ for (const name of ['parse', 'parseStrict']) {
       assert.ok(Object.is(parse(vm.runInNewContext('new Number(number)', { number }), 99), number));
     });
   }
+
   for (const value of [undefined, null, true, false, 1n, Symbol('1'), Object(1n), Object.create(null)]) {
     test(`${name}: unsupported input preserves an object fallback`, () => {
       const fallback = { missing: true };
+
       assert.equal(parse(value, fallback), fallback);
       assert.equal(parse(value), undefined);
     });
   }
+
   test(`${name}: preserves the exact fallback, including signed zero and falsy values`, () => {
     for (const fallback of [undefined, null, 0, -0, false, '', NaN, Infinity, Symbol(), { missing: true }]) {
       assert.ok(Object.is(parse('', fallback), fallback));
       assert.ok(Object.is(parse({ toString: () => 'not a number' }, fallback), fallback));
     }
   });
+
   test(`${name}: invokes object toString once with the right receiver`, () => {
     let gets = 0;
     let calls = 0;
@@ -149,21 +156,26 @@ for (const name of ['parse', 'parseStrict']) {
       value: '42.5',
       get toString() {
         gets++;
+
         return function () {
           calls++;
+
           return this.value;
         };
       }
     };
+
     assert.equal(parse(input, 99), 42.5);
     assert.equal(gets, 1);
     assert.equal(calls, 1);
   });
+
   test(`${name}: custom conversion may return a primitive number directly`, () => {
     assert.equal(parse({ toString: () => 42.5 }), 42.5);
     assert.ok(Object.is(parse({ toString: () => -0 }), -0));
     assert.ok(Number.isNaN(parse({ toString: () => NaN }, 99)));
   });
+
   test(`${name}: does not recursively follow custom conversion results`, () => {
     const self = {
       toString() {
@@ -180,20 +192,25 @@ for (const name of ['parse', 'parseStrict']) {
         return a;
       }
     };
+
     for (const value of [self, a, { toString: () => new String('12') }, { toString: () => new Number(12) }]) {
       assert.equal(parse(value, 99), 99);
     }
+
     for (const result of [undefined, null, true, 1n, Symbol('1'), () => '1']) {
       assert.equal(parse({ toString: () => result }, 99), 99);
     }
   });
+
   test(`${name}: non-callable toString uses fallback`, () => {
     for (const toString of [null, undefined, true, '12', 12, {}]) {
       assert.equal(parse({ toString }, 99), 99);
     }
   });
+
   test(`${name}: deliberately invoked conversion errors propagate unchanged`, () => {
     const error = new Error('user conversion failed');
+
     assert.throws(
       () =>
         parse(
@@ -219,13 +236,18 @@ for (const name of ['parse', 'parseStrict']) {
       (value) => value === error
     );
     const { proxy, revoke } = Proxy.revocable({}, {});
+
     revoke();
     assert.throws(() => parse(proxy, 99), TypeError);
   });
+
   test(`${name}: genuine number/string boxes ignore overridden conversion hooks`, () => {
+    let reads = 0;
     const fail = () => {
+      reads++;
       throw new Error('box hook must not run');
     };
+
     for (const value of [new Number(12.5), new String('12.5')]) {
       Object.defineProperties(value, {
         toString: { get: fail },
@@ -234,14 +256,20 @@ for (const name of ['parse', 'parseStrict']) {
       });
       assert.equal(parse(value), 12.5);
     }
+
+    assert.equal(reads, 0, 'genuine box conversion hooks must remain unread');
     assert.equal(parse(Object.setPrototypeOf(new Number(12.5), null)), 12.5);
     assert.equal(parse(Object.setPrototypeOf(new String('12.5'), null)), 12.5);
     assert.equal(parse(vm.runInNewContext('Object(123n)'), 99), 99);
   });
+
   test(`${name}: ignores unrelated valueOf, Symbol.toPrimitive and toStringTag hooks`, () => {
+    let reads = 0;
     const fail = () => {
+      reads++;
       throw new Error('unrelated hook must not run');
     };
+
     const input = Object.defineProperties(
       {
         toString() {
@@ -254,37 +282,50 @@ for (const name of ['parse', 'parseStrict']) {
         [Symbol.toStringTag]: { get: fail }
       }
     );
+
     assert.equal(parse(input), 12.5);
+    assert.equal(reads, 0, 'unrelated conversion hooks must remain unread');
   });
+
   test(`${name}: calls conversion without using an overridden .call property`, () => {
     function toString() {
       return '12.5';
     }
+
     toString.call = () => {
       throw new Error('untrusted call');
     };
+
     assert.equal(parse({ toString }), 12.5);
   });
+
   test(`${name}: accepts custom function and null-prototype object conversion`, () => {
     const fn = () => undefined;
+
     fn.toString = () => '12.5';
     assert.equal(parse(fn), 12.5);
     const object = Object.assign(Object.create(null), { toString: () => '12.5' });
+
     assert.equal(parse(object), 12.5);
   });
+
   test(`${name}: rejects boxed bigint without calling its conversion hook`, () => {
     const value = Object(9007199254740993n);
+
     value.toString = () => {
       throw new Error('must not lose bigint precision');
     };
+
     assert.equal(parse(value, 99), 99);
   });
 }
+
 for (const value of strictInvalid) {
   test(`parseStrict: rejects ${JSON.stringify(value)}`, () => {
     assert.equal(numbers.parseStrict(value, 99), 99);
   });
 }
+
 const extracted = [
   [' 123 ', 123],
   ['123f', 123],
@@ -320,6 +361,7 @@ const extracted = [
   ['∞', undefined],
   ['\0-0\n', -0]
 ];
+
 for (const [value, expected] of extracted) {
   test(`parse: extracts from ${JSON.stringify(value)}`, () => {
     assert.ok(Object.is(numbers.parse(value), expected));
@@ -340,16 +382,20 @@ test('generated short strings agree with an independent grammar oracle', () => {
     /nan/i.test(text) ? NaN : /infinity/i.test(text) ? (text[0] === '-' ? -Infinity : Infinity) : Number(text);
   const alphabet = '0129eE+-.x \n';
   let state = 0xabc123;
+
   for (let i = 0; i < 15000; i++) {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     const length = state % 18;
     let text = '';
+
     for (let j = 0; j < length; j++) {
       state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
       text += alphabet[state % alphabet.length];
     }
+
     const exact = strict.exec(text);
     const match = loose.exec(text);
+
     assert.ok(
       Object.is(numbers.parseStrict(text), exact ? convert(exact[0]) : undefined),
       `strict ${JSON.stringify(text)}`
@@ -380,6 +426,7 @@ test('long malformed inputs complete inside a bounded child process', { timeout:
     ],
     { encoding: 'utf8', timeout: 10000 }
   );
+
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
 });

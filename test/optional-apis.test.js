@@ -24,10 +24,13 @@ const profiles = [
   'no-collections',
   'no-bigint-views',
   'combined',
+  'brand-fallback-combined',
   'after-import'
 ];
+
 function run(directory, mode, profile, consumerFixture = fixture) {
   const env = { ...process.env };
+
   delete env.NODE_V8_COVERAGE;
   delete env.NODE_TEST_CONTEXT;
   const result = spawnSync(process.execPath, [consumerFixture, directory, mode, profile], {
@@ -36,6 +39,7 @@ function run(directory, mode, profile, consumerFixture = fixture) {
     timeout: 15000,
     maxBuffer: 1024 * 1024
   });
+
   assert.ifError(result.error);
   assert.equal(result.status, 0, `${mode}/${profile}: ${result.stdout}\n${result.stderr}`);
   assert.deepEqual(JSON.parse(result.stdout), { result: 'PASS', mode, profile, callables: 27 });
@@ -46,12 +50,14 @@ for (const profile of profiles) {
     for (const mode of ['root-cjs', 'root-esm', 'focused-cjs', 'focused-esm']) run(root, mode, profile);
   });
 }
+
 test('optional capabilities: exact installed candidate in fresh processes', { timeout: 180000 }, () => {
   withPackedPackage(({ directory }) => {
     const installed = path.join(directory, 'node_modules/go-numbers');
     // Place the fixture in the consumer to resolve bare ESM specifiers through
     // the real installed export map, not through absolute source paths.
     const consumerFixture = path.join(directory, 'optional-api-consumer.cjs');
+
     fs.copyFileSync(fixture, consumerFixture);
     assert.ok(fs.existsSync(path.join(installed, 'package.json')));
     for (const profile of profiles) {

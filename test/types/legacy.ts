@@ -35,6 +35,7 @@ const boxedNew: number[] = [
   roundTo(new Number(0.15), new Number(0.1)),
   modulo(new Number(-1), new Number(5))
 ];
+
 // @ts-expect-error step is required
 roundTo(1);
 // @ts-expect-error modulus is required

@@ -1,7 +1,7 @@
 import Numbers = require('../index.js');
 
 /**
- * Determines whether a value is either signed zero.
+ * Checks whether a value is either signed zero.
  *
  * This is an exact zero check; use `isClose` for tolerance-based comparison. Primitive numbers
  * and genuine `Number` boxes are supported; unrelated values return `false` without conversion

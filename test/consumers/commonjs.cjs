@@ -1,7 +1,11 @@
 const assert = require('assert');
 const numbers = require('go-numbers');
+
 Object.keys(numbers).forEach(function (name) {
-  if (typeof numbers[name] !== 'function') return;
+  if (typeof numbers[name] !== 'function') {
+    return;
+  }
+
   assert.strictEqual(require('go-numbers/' + name), numbers[name]);
   assert.strictEqual(require('go-numbers/src/' + name), numbers[name]);
   assert.strictEqual(require('go-numbers/src/' + name + '.js'), numbers[name]);
@@ -31,5 +35,6 @@ if (typeof BigInt === 'function') {
   assert.strictEqual(numbers.parse(BigInt(12), null), null);
   assert.strictEqual(numbers.parse(Object(BigInt(12)), null), null);
 }
+
 require('./contracts.cjs')(numbers);
 console.log('PASS: installed CommonJS identities and arithmetic on ' + process.version);

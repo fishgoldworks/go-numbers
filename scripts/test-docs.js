@@ -1,17 +1,21 @@
 'use strict';
+
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { test } = require('node:test');
+
 test('docs regenerates metadata and headings; checking stale output never writes', () => {
   const owner = path.join(__dirname, 'docs.js');
+
   assert.ok(fs.existsSync(owner), 'A real documentation generator is required');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'library-docs-'));
+
   try {
     fs.mkdirSync(path.join(root, 'scripts'));
-    for (const file of ['CHANGELOG.md', 'MIGRATION.md']) fs.writeFileSync(path.join(root, file), '# Fixture\n');
+    fs.writeFileSync(path.join(root, 'CHANGELOG.md'), '# Fixture\n');
     fs.copyFileSync(owner, path.join(root, 'scripts/docs.js'));
     fs.writeFileSync(
       path.join(root, 'package.json'),
@@ -66,8 +70,10 @@ test('docs regenerates metadata and headings; checking stale output never writes
     const run = (...args) =>
       spawnSync(process.execPath, [path.join(root, 'scripts/docs.js'), ...args], { encoding: 'utf8' });
     let result = run();
+
     assert.equal(result.status, 0, result.stderr);
     const generated = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+
     assert.match(generated, /Version 3\.2\.1, 1 functions, 1 constants\./);
     assert.match(generated, /\[Usage\]\(#usage\)/);
     assert.match(generated, /\[Usage\]\(#usage-1\)/);
@@ -93,16 +99,20 @@ test('docs regenerates metadata and headings; checking stale output never writes
 
 test('full reference generation covers callable and constant exports and validates destinations', () => {
   const docs = require('./docs.js');
+
   assert.equal(typeof docs.generate, 'function', 'Generate README and docs/API.md together');
   const root = path.resolve(__dirname, '..');
   const outputs = docs.generate(root, true);
+
   assert.ok(outputs['docs/API.md']);
   docs.validateLinks(root, outputs);
   const reference = outputs['docs/API.md'];
   const summary = docs.summary(reference, require('../index.js'));
+
   for (const name of Object.keys(require('../index.js'))) {
     assert.ok(summary.includes('[`' + name + '(') || summary.includes('[`' + name + '`]'), name);
   }
+
   assert.throws(
     () => docs.summary(reference.replace('### `isInteger(value)`', '### `missing(value)`'), require('../index.js')),
     /Document public API/

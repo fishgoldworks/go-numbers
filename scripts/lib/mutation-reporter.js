@@ -6,8 +6,10 @@ module.exports = async function* mutationReporter(source) {
   for await (const event of source) {
     if (!['test:pass', 'test:fail', 'test:summary', 'test:stdout', 'test:stderr'].includes(event.type)) continue;
     const data = { ...event.data };
+
     if (data.details?.error) {
       const error = data.details.error;
+
       data.details = {
         ...data.details,
         error: {
@@ -21,6 +23,7 @@ module.exports = async function* mutationReporter(source) {
         }
       };
     }
+
     yield JSON.stringify({ type: event.type, data }) + '\n';
   }
 };

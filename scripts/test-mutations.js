@@ -12,10 +12,13 @@ const { assessRun } = require('./lib/mutation-outcome.js');
 const reporter = require('node:url').pathToFileURL(path.resolve(__dirname, 'lib/mutation-reporter.js')).href;
 const root = path.resolve(__dirname, '..');
 const arguments_ = process.argv.slice(2);
+
 if (arguments_.length && (arguments_.length !== 2 || arguments_[0] !== '--output')) {
   throw new Error('Usage: node scripts/test-mutations.js [--output directory]');
 }
+
 const output = arguments_.length ? path.resolve(arguments_[1]) : undefined;
+
 if (output) fs.mkdirSync(output, { recursive: true });
 const numeric = 'test/scenarios-numeric-boundaries.test.js';
 const grammar = 'test/scenarios-parser-grammar.test.js';
@@ -23,6 +26,142 @@ const inputs = 'test/scenarios-input-contracts.test.js';
 const options = 'test/scenarios-options-and-ranges.test.js';
 const entries = 'test/scenarios-entry-contracts.test.js';
 const mutations = [
+  [
+    'native-type-rejections-not-required',
+    'scripts/test-types-compat.js',
+    'unexpected.length + missing.length,\n            0,\n            run.stdout',
+    'unexpected.length,\n            0,\n            run.stdout',
+    'test/tooling.test.js'
+  ],
+  [
+    'bigint-brand-fallback-depends-on-symbol',
+    'src/internal/bigintBrand.js',
+    "if (descriptor && typeof descriptor.value === 'function') {",
+    "if (descriptor && typeof descriptor.value === 'function' && (name !== 'toLocaleString' || typeof Symbol === 'function')) {",
+    'test/optional-apis.test.js'
+  ],
+  [
+    'clamp-bound-prototype-inspected',
+    'src/clamp.js',
+    'const low = unwrapNumber(min);',
+    `const low = unwrapNumber(min);
+    try {
+      Object.getPrototypeOf(min);
+    } catch (error) {
+      // Preserve the result while leaking forbidden proxy prototype inspection.
+    }`,
+    'test/ranges.test.js'
+  ],
+  [
+    'clamp-swallowed-bound-hook',
+    'src/clamp.js',
+    'const low = unwrapNumber(min);',
+    `const low = unwrapNumber(min);
+    try {
+      min.valueOf();
+    } catch (error) {
+      // Preserve the numeric result while leaking a forbidden bound hook.
+    }`,
+    'test/ranges.test.js'
+  ],
+  [
+    'range-swallowed-bound-hook',
+    'src/isInRange.js',
+    'const high = unwrapNumber(max);',
+    `const high = unwrapNumber(max);
+    try {
+      max.valueOf();
+    } catch (error) {
+      // Preserve the numeric result while leaking a forbidden bound hook.
+    }`,
+    'test/ranges.test.js'
+  ],
+  [
+    'close-swallowed-right-hook',
+    'src/isClose.js',
+    'const right = unwrapNumber(b);',
+    `const right = unwrapNumber(b);
+    try {
+      b.valueOf();
+    } catch (error) {
+      // Preserve the result while leaking a forbidden second-operand hook.
+    }`,
+    'test/closeness.test.js'
+  ],
+  [
+    'options-tuple-shared-across-reentry',
+    'src/internal/readOptions.js',
+    'const result = [firstDefault, secondDefault];',
+    `const result = readOptions.scratch || (readOptions.scratch = []);
+    result[0] = firstDefault;
+    result[1] = secondDefault;`,
+    'test/option-ownership.test.js'
+  ],
+  [
+    'step-swallowed-configuration-hook',
+    'src/roundTo.js',
+    'const increment = unwrapNumber(step);',
+    `const increment = unwrapNumber(step);
+    try {
+      step.valueOf();
+    } catch (error) {
+      // Preserve the result while leaking a forbidden configuration hook.
+    }`,
+    'test/step-rounding.test.js'
+  ],
+  [
+    'modulo-swallowed-configuration-hook',
+    'src/modulo.js',
+    'const divisor = unwrapNumber(modulus);',
+    `const divisor = unwrapNumber(modulus);
+    try {
+      modulus.valueOf();
+    } catch (error) {
+      // Preserve the result while leaking a forbidden configuration hook.
+    }`,
+    'test/modulo.test.js'
+  ],
+  [
+    'safe-parser-swallowed-box-hook',
+    'src/internal/toNumericInput.js',
+    'const number = unwrapNumber(value);',
+    `const number = unwrapNumber(value);
+    if (number !== undefined) {
+      try {
+        value.toString();
+      } catch (error) {
+        // Preserve the unwrapped number while leaking a forbidden hook read.
+      }
+    }`,
+    inputs
+  ],
+  [
+    'legacy-parser-swallowed-box-hook',
+    'src/internal/toParseInput.js',
+    'return stringValueOf(value);',
+    `const string = stringValueOf(value);
+    try {
+      value.toString();
+    } catch (error) {
+      // Preserve the intrinsic string while leaking a forbidden hook read.
+    }
+    return string;`,
+    inputs
+  ],
+  [
+    'predicate-swallowed-hook-effect',
+    'src/isEven.js',
+    'return Number.isInteger(number) && number % 2 === 0;',
+    `if (number !== undefined && number % 2 !== 0) {
+      try {
+        value.valueOf();
+      } catch (error) {
+        // Keep the boolean result while leaking a forbidden observable effect.
+      }
+    }
+    return Number.isInteger(number) && number % 2 === 0;`,
+    'test/predicates.test.js'
+  ],
   ['odd-negative-sign', 'src/isOdd.js', 'number % 2 !== 0', 'number % 2 === 1', numeric],
   ['positive-includes-zero', 'src/isPositive.js', 'number > 0', 'number >= 0', numeric],
   [
@@ -40,13 +179,7 @@ const mutations = [
     "Number.isNaN(require('./internal/unwrapNumber')(value))",
     numeric
   ],
-  [
-    'falsy-fallback-lost',
-    'src/parse.js',
-    "if (typeof input !== 'string') return defaultValue;",
-    "if (typeof input !== 'string') return defaultValue || undefined;",
-    inputs
-  ],
+  ['falsy-fallback-lost', 'src/parse.js', 'return defaultValue;', 'return defaultValue || undefined;', inputs],
   ['strict-extracts', 'src/parseStrict.js', 'scanNumber(input, true)', 'scanNumber(input, false)', grammar],
   ['strict-trims', 'src/parseStrict.js', 'scanNumber(input, true)', 'scanNumber(input.trim(), true)', grammar],
   ['finite-accepts-infinity', 'src/parseFinite.js', 'Number.isFinite(number)', "typeof number === 'number'", grammar],
@@ -143,8 +276,12 @@ const mutations = [
   [
     'close-requires-absolute',
     'src/isClose.js',
-    'if (difference <= absoluteTolerance) return true;',
-    'if (difference > absoluteTolerance) return false;',
+    `if (difference <= absoluteTolerance) {
+    return true;
+  }`,
+    `if (difference > absoluteTolerance) {
+    return false;
+  }`,
     options
   ],
   [
@@ -192,17 +329,11 @@ const mutations = [
   [
     'modulo-unconditional-addition',
     'src/modulo.js',
-    'if (remainder > 0) return remainder;',
-    'if (remainder > 0) return (remainder + divisor) % divisor;',
+    'return remainder;',
+    'return (remainder + divisor) % divisor;',
     numeric
   ],
-  [
-    'modulo-negative-zero',
-    'src/modulo.js',
-    'if (remainder === 0) return 0;',
-    'if (remainder === 0) return remainder;',
-    numeric
-  ],
+  ['modulo-negative-zero', 'src/modulo.js', 'return 0;', 'return remainder;', numeric],
   ['modulo-upper-endpoint-allowed', 'src/modulo.js', 'return view.getFloat64(0);', 'return divisor;', numeric],
   ['modulo-roundoff-wraps-to-zero', 'src/modulo.js', 'return view.getFloat64(0);', 'return 0;', numeric],
   [
@@ -213,10 +344,13 @@ const mutations = [
     entries
   ]
 ];
+
 mutations.push([
   'option-ownership-check-removed',
   'src/internal/readOptions.js',
-  'if (!hasOwn(options, key)) continue;',
+  `if (!hasOwn(options, key)) {
+    continue;
+  }`,
   '',
   'test/option-ownership.test.js'
 ]);
@@ -230,12 +364,13 @@ mutations.push([
 ]);
 
 const performanceContracts = 'test/performance-contracts.test.js';
+
 mutations.push(
   [
     'native-nearest-becomes-floor',
     'src/internal/roundDecimal.js',
-    "if (mode === 'nearest') return Math.round(number);",
-    "if (mode === 'nearest') return Math.floor(number);",
+    'return Math.round(number);',
+    'return Math.floor(number);',
     performanceContracts
   ],
   [
@@ -301,6 +436,24 @@ mutations.push(
 );
 
 const focusedTests = {
+  'native-type-rejections-not-required':
+    '^native TypeScript verifier rejects a silent successful compiler with missing rejection diagnostics$',
+  'bigint-brand-fallback-depends-on-symbol':
+    '^optional capabilities: fresh authored root/focused CJS/ESM — brand-fallback-combined$',
+  'clamp-bound-prototype-inspected': '^clamp rejects invalid bounds even when the checked value is unsupported$',
+  'clamp-swallowed-bound-hook': '^clamp uses genuine boxed arguments and cross-realm numeric values$',
+  'range-swallowed-bound-hook': '^isInRange uses genuine boxed arguments and cross-realm numeric values$',
+  'close-swallowed-right-hook': '^isClose accepts real boxes and rejects mismatches without conversion$',
+  'options-tuple-shared-across-reentry':
+    '^option ownership: isInRange keeps outer defaults independent during a nested getter call$',
+  'step-swallowed-configuration-hook':
+    '^roundTo accepts intrinsic boxes for both operands and rejects unrelated values without coercion$',
+  'modulo-swallowed-configuration-hook': '^modulo accepts genuine boxes and never coerces unsupported operands$',
+  'safe-parser-swallowed-box-hook':
+    '^parseFinite input: Number subclass uses its internal numeric value, without reading hooks$',
+  'legacy-parser-swallowed-box-hook':
+    '^parse input: genuine String boxes still work with a null, foreign, or changed prototype$',
+  'predicate-swallowed-hook-effect': '^isEven: uses a genuine box internal value, not overridden methods$',
   'odd-negative-sign':
     '^numeric\\ classes:\\ neighbors\\ of\\ every\\ binary\\ power\\ with\\ exponents\\ \\-18\\.\\.13$',
   'positive-includes-zero':
@@ -367,6 +520,7 @@ const focusedTests = {
   'modulo-roundoff-wraps-to-zero': '^modulo:\\ exact\\ binary\\-unit\\ reference\\ with\\ modulus\\ 1e\\-100$',
   'alias-function-identity-lost': '^alias identity remains exact across repeated mixed imports$'
 };
+
 Object.assign(focusedTests, {
   'option-ownership-check-removed':
     '^option ownership: isInRange ignores a deleted own option instead of reading its prototype$',
@@ -398,17 +552,21 @@ function run(args, directory) {
     maxBuffer: 16 * 1024 * 1024
   });
 }
+
 function persist(name, text) {
   if (output) fs.writeFileSync(path.join(output, name), text);
 }
+
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'go-numbers-mutations-'));
 const results = [];
 const { replaceMutation } = require('./lib/mutation-source');
+
 try {
   fs.cpSync(root, directory, {
     recursive: true,
     filter: (source) => {
       const relative = path.relative(root, source);
+
       return (
         !relative
           .split(path.sep)
@@ -424,6 +582,7 @@ try {
     .map((name) => 'test/' + name)
     .concat('test/option-ownership.test.js', 'test/performance-contracts.test.js', 'test/oracle-generator.test.js');
   const baseline = run(['--test', ...scenarios], directory);
+
   persist('mutation-baseline.log', baseline.stdout + baseline.stderr);
   assert.ifError(baseline.error);
   assert.equal(
@@ -434,15 +593,18 @@ try {
   console.log('PASS: unmodified expanded scenario and performance-contract baseline');
   // A real module-load failure must NOT be reported as a caught regression.
   const controlFile = path.join(directory, 'test', 'mutation-negative-control.test.cjs');
+
   fs.writeFileSync(controlFile, "throw new Error('negative control: no test ran');\n");
   try {
     const control = run(
       ['--test', '--test-reporter', reporter, '--test-name-pattern', '^negative control$', controlFile],
       directory
     );
+
     assert.ifError(control.error);
     assert.equal(control.status, 1);
     const assessment = assessRun(control, '^negative control$');
+
     assert.equal(assessment.detected, false, 'A load failure must not count as mutation detection');
     assert.equal(assessment.baselinePassed, false);
     persist('mutation-negative-control.jsonl', control.stdout);
@@ -450,18 +612,21 @@ try {
   } finally {
     fs.rmSync(controlFile, { force: true });
   }
+
   for (const [id, file, original, replacement, testFile] of mutations) {
     const location = path.join(directory, file);
     const source = fs.readFileSync(location, 'utf8');
     const changedSource = replaceMutation(source, original, replacement, id);
     let result;
     const pattern = focusedTests[id];
+
     assert.equal(typeof pattern, 'string', `Mutation ${id} needs a named regression target`);
     const command = ['--test', '--test-reporter', reporter, '--test-name-pattern', pattern, testFile];
     // Check the actual selected test, not just a broad suite: a renamed,
     // skipped or absent target is not an unmodified passing baseline.
     const originalRun = run(command, directory);
     const originalOutcome = assessRun(originalRun, pattern);
+
     persist(`${id}-before.jsonl`, originalRun.stdout);
     assert.equal(
       originalOutcome.baselinePassed,
@@ -471,14 +636,17 @@ try {
     try {
       fs.writeFileSync(location, changedSource);
       const syntax = run(['--check', location], directory);
+
       assert.ifError(syntax.error);
       assert.equal(syntax.status, 0, `Mutation ${id} produced invalid syntax`);
       const check = run(command, directory);
       const log = check.stdout + check.stderr;
+
       persist(`${id}.log`, log);
       const outcome = assessRun(check, pattern);
       const detection = outcome.detected;
       const failedTest = outcome.firstFailingTest;
+
       result = {
         id,
         file,
@@ -498,7 +666,9 @@ try {
       fs.writeFileSync(location, source);
     }
   }
+
   const restored = run(['--test', ...scenarios], directory);
+
   persist('mutation-restored.log', restored.stdout + restored.stderr);
   assert.ifError(restored.error);
   assert.equal(restored.status, 0, 'Restored source must pass the entire scenario suite');

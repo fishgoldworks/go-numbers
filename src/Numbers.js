@@ -10,6 +10,7 @@ module.exports = {
    * @see ../docs/API.md#epsilon
    */
   EPSILON: Number.EPSILON,
+
   /**
    * The largest safe integer, `9007199254740991`.
    *
@@ -17,6 +18,7 @@ module.exports = {
    * @see ../docs/API.md#max_safe_integer
    */
   MAX_SAFE_INTEGER: Number.MAX_SAFE_INTEGER,
+
   /**
    * The smallest safe integer, `-9007199254740991`.
    *
@@ -24,6 +26,7 @@ module.exports = {
    * @see ../docs/API.md#min_safe_integer
    */
   MIN_SAFE_INTEGER: Number.MIN_SAFE_INTEGER,
+
   /**
    * The largest finite positive number.
    *
@@ -31,6 +34,7 @@ module.exports = {
    * @see ../docs/API.md#max_value
    */
   MAX_VALUE: Number.MAX_VALUE,
+
   /**
    * The smallest positive subnormal number, not the most negative number.
    *
@@ -38,6 +42,7 @@ module.exports = {
    * @see ../docs/API.md#min_value
    */
   MIN_VALUE: Number.MIN_VALUE,
+
   /**
    * Negative infinity (`-Infinity`).
    *
@@ -45,6 +50,7 @@ module.exports = {
    * @see ../docs/API.md#negative_infinity
    */
   NEGATIVE_INFINITY: Number.NEGATIVE_INFINITY,
+
   /**
    * Positive infinity (`Infinity`).
    *
@@ -52,6 +58,7 @@ module.exports = {
    * @see ../docs/API.md#positive_infinity
    */
   POSITIVE_INFINITY: Number.POSITIVE_INFINITY,
+
   /**
    * The primitive not-a-number value (`NaN`).
    *

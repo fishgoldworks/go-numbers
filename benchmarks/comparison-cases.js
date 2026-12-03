@@ -16,6 +16,7 @@ module.exports = function comparisonCases(n) {
   const pixel = { absoluteTolerance: 0.5, relativeTolerance: 0 };
   const empty = {};
   const rejected = '1'.repeat(16000) + 'x';
+
   return [
     ['isOdd / primitives (control)', 300000, (i) => n.isOdd(integers[i & 255])],
     ['isFinite / boxed (control)', 100000, (i) => n.isFinite(boxes[i & 255])],

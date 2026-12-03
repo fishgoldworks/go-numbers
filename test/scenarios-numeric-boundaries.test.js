@@ -47,22 +47,27 @@ const predicates = {
   isZeroOrPositive: (value) => value >= 0,
   isZeroOrNegative: (value) => value <= 0
 };
+
 // Every representable power of two and its adjacent numbers, including the
 // subnormal-to-normal transition and loss of fractional/odd/safe-integer values.
 for (let start = -1074; start <= 1023; start += 32) {
   const end = Math.min(start + 31, 1023);
+
   test(`numeric classes: neighbors of every binary power with exponents ${start}..${end}`, () => {
     for (let exponent = start; exponent <= end; exponent++) {
       const power = 2 ** exponent;
+
       for (const positive of [nextDown(power), power, nextUp(power)]) {
         if (!Number.isFinite(positive)) continue;
         same(unitsToNumber(binaryUnits(positive)), positive, `binary reference round trip ${exponent}`);
         for (const value of [positive, -positive]) {
           for (const [name, reference] of Object.entries(predicates)) {
             const expected = reference(value);
+
             assert.equal(n[name](value), expected, `${name}(${value}), exponent ${exponent}`);
             assert.equal(n[name](new Number(value)), expected, `boxed ${name}(${value})`);
           }
+
           same(n.getInteger(value), Math.floor(value), `floor part ${value}`);
           same(n.getFraction(value), fractionReference(value), `decimal fraction ${value}`);
           same(n.parseStrict(String(value)), value === 0 ? 0 : value, `numeric text round trip ${value}`);
@@ -71,6 +76,7 @@ for (let start = -1074; start <= 1023; start += 32) {
     }
   });
 }
+
 for (const raw of [
   0x7ff0000000000001n,
   0x7ff8000000000000n,
@@ -81,6 +87,7 @@ for (const raw of [
 ]) {
   test(`NaN classification: payload 0x${raw.toString(16)} is never a valid numeric match`, () => {
     const value = fromBits(raw);
+
     assert.ok(Number.isNaN(value));
     assert.equal(n.isNaN(value), true);
     assert.equal(n.isNaN(new Number(value)), false);
@@ -93,6 +100,7 @@ for (const raw of [
     assert.equal(n.isInRange(value, -1, 1), false);
   });
 }
+
 for (let precision = -308; precision <= 324; precision++) {
   test(`decimal rounding: precision ${precision} with signs, ties, carries and adjacent inputs`, () => {
     const target = Number(`9.995e${-precision}`);
@@ -124,14 +132,18 @@ for (let precision = -308; precision <= 324; precision++) {
       -nextDown(edge),
       -nextUp(edge)
     ];
+
     for (const value of samples) {
       const results = {};
+
       for (const mode of ['round', 'ceil', 'floor']) {
         const actual = n[mode](value, precision);
+
         same(actual, roundReference(value, precision, mode), `${mode}(${value}, ${precision})`);
         same(n[mode](actual, precision), actual, `${mode} idempotence ${value}, ${precision}`);
         results[mode] = actual;
       }
+
       if (Number.isFinite(value)) {
         assert.ok(results.floor <= value && results.ceil >= value, 'direction preserved');
         assert.ok(
@@ -142,6 +154,7 @@ for (let precision = -308; precision <= 324; precision++) {
     }
   });
 }
+
 const steps = [
   Number.MIN_VALUE,
   nextUp(Number.MIN_VALUE),
@@ -165,6 +178,7 @@ const steps = [
   1e308,
   Number.MAX_VALUE
 ];
+
 for (const step of steps) {
   test(`roundTo: exact-rational reference with step ${step} across boundary and generated values`, () => {
     const samples = [
@@ -189,13 +203,16 @@ for (const step of steps) {
       -nextUp(step / 2),
       ...doubles(0x520b824a, 128)
     ];
+
     for (const value of samples) {
       const actual = n.roundTo(value, step);
+
       same(actual, stepReference(value, step), `roundTo(${value}, ${step})`);
       same(n.roundTo(actual, step), actual, `roundTo idempotence ${value}, ${step}`);
     }
   });
 }
+
 for (const modulus of steps) {
   test(`modulo: exact binary-unit reference with modulus ${modulus}`, () => {
     const samples = [
@@ -213,9 +230,11 @@ for (const modulus of steps) {
       -nextUp(modulus),
       ...doubles(0x5cab8341, 192)
     ];
+
     for (const value of samples) {
       if (!Number.isFinite(value)) continue;
       const actual = n.modulo(value, modulus);
+
       same(actual, moduloReference(value, modulus), `modulo(${value}, ${modulus})`);
       assert.ok(actual >= 0 && actual < modulus, 'half-open interval');
       same(n.modulo(actual, modulus), actual, 'modulo idempotence');
@@ -223,15 +242,19 @@ for (const modulus of steps) {
     }
   });
 }
+
 test('modulo: generated negative binary64 operands match exact arithmetic, not merely range checks', () => {
   const values = [...doubles(0xd2f408b3, 12000)];
   let checked = 0;
+
   for (let i = 0; i < values.length; i += 2) {
     const value = -Math.abs(values[i]),
       modulus = Math.abs(values[i + 1]);
+
     if (!Number.isFinite(value) || !Number.isFinite(modulus) || modulus === 0) continue;
     same(n.modulo(value, modulus), moduloReference(value, modulus), `random negative modulo #${i}`);
     checked++;
   }
+
   assert.ok(checked > 5900, 'generation must exercise nearly every sampled pair');
 });

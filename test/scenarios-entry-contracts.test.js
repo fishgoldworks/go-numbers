@@ -1,4 +1,5 @@
 'use strict';
+
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { spawnSync } = require('node:child_process');
@@ -116,6 +117,7 @@ const samples = {
     [[-0, 5], 0]
   ]
 };
+
 test('scenario sample manifest deliberately covers every public callable', () => {
   assert.deepEqual(
     Object.keys(samples).sort(),
@@ -136,6 +138,7 @@ for (const [name, cases] of Object.entries(samples)) {
         }
       }
     );
+
     for (const operation of functions) {
       assert.equal(operation, n[name]);
       for (const [args, expected] of cases) {
@@ -144,6 +147,7 @@ for (const [name, cases] of Object.entries(samples)) {
     }
   });
 }
+
 test('all individual CommonJS utilities work without loading the public aggregate', () => {
   const result = spawnSync(
     process.execPath,
@@ -167,11 +171,13 @@ test('all individual CommonJS utilities work without loading the public aggregat
     ],
     { encoding: 'utf8', timeout: 5000 }
   );
+
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
 });
 test('alias identity remains exact across repeated mixed imports', async () => {
   const esm = await import('../index.mjs');
+
   assert.equal(esm.default, n);
   for (const suffix of ['/src/parseInt.js', '/src/parse.js', '/src/extractNumber.js']) {
     assert.equal(require('..' + suffix), n.parse);
