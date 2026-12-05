@@ -10,10 +10,10 @@
 - **Version:** [{{VERSION}}](CHANGELOG.md)
 - **Licence:** [{{LICENSE}}](LICENSE.md)
 
-Check numbers without coercion. Read finite numbers or safe integers from form
-fields, or extract the first number from a label. Keep settings within bounds,
-round measurements to decimal places or fixed increments, and compare readings
-using absolute or relative tolerances.
+Check whether a number is an integer, positive or within a range. Parse text as
+a number or extract the first number from a string. Clamp values to a range,
+round to decimal places or fixed increments, and compare numbers using absolute
+or relative tolerances.
 
 No runtime dependencies. TypeScript declarations included.
 
@@ -42,12 +42,17 @@ yarn add go-numbers
 <!-- prettier-ignore -->
 | Environment | Requirement |
 | --- | --- |
-| CommonJS | Node.js 8.0.0 or later (`node {{NODE_RANGE}}`). Root, individual-function and supported legacy imports are included. |
-| ES modules | Node.js 12.17.0 or later; Node 13 requires 13.2.0 or later, with `--experimental-conditional-exports` on 13.2 through 13.6. Default and named imports share CommonJS identities. |
-| Browser | Standalone UMD or a CommonJS-aware bundler, targeting BigInt syntax (ES2020 or later). Both standalone files and their example run in Chromium, Firefox and WebKit. See [Browser](#browser). |
+| CommonJS | Node.js {{NODE_MIN_VERSION}} or later. |
+| ES modules | Node.js 13.7.0 or later, Node.js 13.2.0 through 13.6.x with `--experimental-conditional-exports`, or Node.js 12.x from 12.17.0. |
+| Browser | Standalone UMD or a CommonJS-aware bundler targeting ES2020 or later, including BigInt syntax. |
 
-The package has no Node-specific runtime imports and installs no global polyfills.
-Contributor requirements are listed under [Development](#development).
+- **CommonJS entry points.** The package includes root, individual-function and supported legacy imports.
+- **Module identity.** Default and named ES module imports share identities with CommonJS exports.
+- **Runtime imports.** The package uses no Node-specific runtime imports.
+- **Polyfills.** The package installs no global polyfills.
+- **Browser checks.** Both standalone files and their example run in Chromium, Firefox and WebKit. See [Browser](#browser).
+
+See [Development](#development) for contributor requirements.
 
 ## Usage
 
@@ -57,10 +62,10 @@ Contributor requirements are listed under [Development](#development).
 ```javascript
 import { isOdd, parseFinite, getFraction } from 'go-numbers';
 
-isOdd(-3);                           // => true
-parseFinite('1.25e2');                // => 125
-parseFinite('125px', null);           // => null
-getFraction(12.345);                 // => 0.345
+isOdd(-3);                   // => true
+parseFinite('1.25e2');       // => 125
+parseFinite('125px', null);  // => null
+getFraction(12.345);         // => 0.345
 ```
 
 Default root imports remain supported: `import Numbers from 'go-numbers'`.
@@ -71,25 +76,26 @@ Default root imports remain supported: `import Numbers from 'go-numbers'`.
 ```javascript
 const { isOdd, parseFinite, getFraction } = require('go-numbers');
 
-isOdd(-3);                           // => true
-parseFinite('1.25e2');                // => 125
-parseFinite('125px', null);           // => null
-getFraction(12.345);                 // => 0.345
+isOdd(-3);                   // => true
+parseFinite('1.25e2');       // => 125
+parseFinite('125px', null);  // => null
+getFraction(12.345);         // => 0.345
 ```
 
 ### Function subpaths
 
-Each function exported from the root has a `go-numbers/<function>` entry with
-default and named ES module exports. CommonJS `require()` returns the function
-directly. All forms share the root function's identity.
+Each root function, including [`isOdd`](docs/API.md#isoddvalue) and
+[`roundTo`](docs/API.md#roundtovalue-step), has a `go-numbers/<function>` entry
+with default and named ES module exports. CommonJS `require()` returns the
+function directly. All forms share the root function's identity.
 
 <!-- prettier-ignore -->
 ```javascript
 import isOdd from 'go-numbers/isOdd';
 import { roundTo } from 'go-numbers/roundTo';
 
-isOdd(-3);                           // => true
-roundTo(1.375, 0.25);                // => 1.5
+isOdd(-3);             // => true
+roundTo(1.375, 0.25);  // => 1.5
 ```
 
 <!-- prettier-ignore -->
@@ -97,8 +103,8 @@ roundTo(1.375, 0.25);                // => 1.5
 const isOdd = require('go-numbers/isOdd');
 const roundTo = require('go-numbers/roundTo');
 
-isOdd(-3);                           // => true
-roundTo(1.375, 0.25);                // => 1.5
+isOdd(-3);             // => true
+roundTo(1.375, 0.25);  // => 1.5
 ```
 
 In TypeScript, use a named function subpath import from an ES module with
@@ -125,20 +131,10 @@ for the bundler checks and their limits.
 
 ### Browser
 
-Load the browser bundle directly from jsDelivr, or save it to host on your own site. Neither option requires npm:
-
 - [Minified bundle](https://cdn.jsdelivr.net/npm/{{NAME}}@{{VERSION}}/dist/go-numbers.min.js)
 - [Readable bundle](https://cdn.jsdelivr.net/npm/{{NAME}}@{{VERSION}}/dist/go-numbers.js)
 
-To save a bundle locally, right-click its link and choose **Save link as…**. Opening a link normally displays the JavaScript file in your browser.
-
-These links use version {{VERSION}} and stay on that version when newer releases are published. The example loads the bundle from jsDelivr; to host it yourself, replace the script URL with your saved file’s path, such as `./dist/go-numbers.min.js`.
-
-The standalone UMD files `dist/go-numbers.js` (readable) and
-`dist/go-numbers.min.js` (minified) expose `goNumbers`, or return the same API
-through CommonJS and AMD loaders. Both include source maps and licence notices.
-They require ES2020 syntax (including BigInt literals) and the standard built-ins used by the API; they do not
-install polyfills.
+Both bundles expose [`goNumbers`](docs/API.md) when loaded with a script tag.
 
 <!-- prettier-ignore -->
 <!-- browser-example -->
@@ -152,8 +148,7 @@ install polyfills.
 </script>
 ```
 
-The readable file can replace the minified filename without changing the API.
-The release browser matrix runs both files and this example in Chromium, Firefox and WebKit.
+Both bundles support CommonJS and AMD loaders and include source maps and licence notices.
 
 ## Common tasks
 
@@ -332,9 +327,8 @@ directions[modulo(5, directions.length)];    // => 'east'
 ### Compare readings within a tolerance
 
 Accept a reading within 0.05 units of a target. Set relative tolerance to zero
-when the rule is an absolute distance in those units. The comparison uses the
-represented numbers. For example, `10.05 - 10` is slightly greater than `0.05`,
-so that boundary reading falls outside the tolerance.
+when the rule is an absolute distance in those units. See the [comparison
+reference](docs/API.md#isclosea-b-options) for floating-point boundaries.
 
 <!-- prettier-ignore -->
 ```javascript
@@ -342,7 +336,6 @@ import { isClose } from 'go-numbers';
 
 const options = { absoluteTolerance: 0.05, relativeTolerance: 0 };
 isClose(10, 10.02, options);   // => true
-isClose(10, 10.05, options);   // => false
 isClose(10, 10.1, options);    // => false
 ```
 
@@ -425,14 +418,11 @@ the callback and quantity-field walkthroughs.
 
 TypeScript declarations are included; no separate `@types` package is required.
 
-Generic fallbacks preserve their type. Safe parsers can fail even for numeric
-inputs, so their return types include the fallback or `undefined`. Predicates
-return booleans and do not narrow the input type.
+The declarations describe numeric inputs, options and results. Generic fallbacks retain their type. Safe parsers can fail even for numeric inputs, so their result includes the fallback type or `undefined`. Predicates return booleans without narrowing the input type.
 
-Consumer declarations support TypeScript 3.3 or later. Node16/NodeNext resolution
-requires TypeScript 4.7 or later, and Bundler resolution requires 5.0 or later.
-See [TypeScript](docs/API.md#typescript) for the tested compiler matrix,
-module-resolution requirements and detailed typing contracts.
+Consumer declarations require TypeScript 3.3 or later. Node16 and NodeNext resolution require TypeScript 4.7 or later. Bundler resolution requires TypeScript 5.0 or later.
+
+Use an ESM file for named function-subpath imports with Node16, NodeNext or Bundler resolution. In a CommonJS file with modern Node resolution, use import-equals for a function subpath. With legacy Node resolution and CommonJS output, use named root imports or enable `esModuleInterop` for default function imports. Use NodeNext or Bundler resolution with TypeScript 7.
 
 ```typescript
 import { parseFinite, parseSafeInteger } from 'go-numbers';
@@ -441,26 +431,17 @@ const distance: number | null = parseFinite('12.5', null);
 const quantity: number | undefined = parseSafeInteger('24');
 ```
 
-See [TypeScript](docs/API.md#typescript) for overloads, option types and
-the distinction between numeric checks and type guards.
+See [TypeScript in the full reference](docs/API.md#typescript) for overloads, imports and the tested compiler matrix.
 
 ## Performance
 
-Primitive numeric predicates avoid allocation; boxed and unsupported values can
-take more work. Parsing scans input forward, while decimal rounding examines
-the bounded shortest representation of a Number. Conversion hooks and option
-accessors remain caller code.
+Primitive numeric predicates avoid allocation. Boxed and unsupported values can take more work. Parsing scans input forward, so longer strings cost more to parse. Apply input-length limits where strings can be arbitrarily large. Decimal rounding examines the bounded shortest representation of a number. Conversion hooks and option accessors can add their own work.
 
-See the [performance and safety notes](docs/API.md#performance-and-safety) for
-algorithm limits. The source checkout also includes `docs/performance.md` for historical
-measurements and benchmark methodology.
+See the [performance and safety notes](docs/API.md#performance-and-safety) for algorithm limits and the [benchmark instructions](https://github.com/fishgoldworks/go-numbers/blob/master/CONTRIBUTING.md#focused-and-comparative-checks) for commands and measurement guidance. The source checkout includes `docs/performance.md` for historical measurements and their methodology.
 
 ## Development
 
-Use npm for development and the Node.js version in `.nvmrc`. Contributor tools
-require Node.js 22.16.0 or later on the 22.x line, or Node.js 24 or later. This is
-separate from [consumer runtime support](#runtime-support). Contributor checks use
-TypeScript {{TYPESCRIPT_VERSION}} and esbuild {{ESBUILD_VERSION}}.
+Use npm for development. Contributor tools require Node.js 22.16.0 or later on the 22.x line, or Node.js 24.0.0 or later. Use the version in `.nvmrc` for the default setup. Contributor checks use TypeScript {{TYPESCRIPT_VERSION}} and esbuild {{ESBUILD_VERSION}}. See [Runtime support](#runtime-support) for consumer requirements.
 
 ```sh
 npm ci
@@ -468,62 +449,31 @@ npm run build
 npm test
 ```
 
-Edit `scripts/README.template.md` and `scripts/API.template.md`. `npm run build`
-regenerates `README.md` and `docs/API.md`, then assembles the complete consumer
-package under `package/`, including browser bundles in `package/dist/`. Runtime
-entries and declarations remain authored. Use `npm run docs` for documentation-only
-updates.
+Edit `scripts/README.template.md` and `scripts/API.template.md`. `npm run build` regenerates `README.md` and `docs/API.md`, then assembles the consumer package under `package/`, including the browser bundles in `package/dist/`. Use `npm run docs` for documentation-only updates.
 
-The development root is private; `prepack` and `prepublishOnly` reject packing or
-publishing it. Build a local archive from the library checkout:
+The standard gate requires Python 3.9 or later and exact Node.js executables for four consumer runtimes. Replace each path with the matching executable.
 
 ```sh
-npm run pack:package
-```
-
-Then, from a separate consumer project, install the archive using its absolute path:
-
-```sh
-npm install "/absolute/path/to/go-numbers/artifacts/go-numbers-{{VERSION}}.tgz"
-```
-
-The standard verification gate requires Python 3.9+ and exact runtime executables.
-Set `NODE8_BIN` to Node 8.0.0, `NODE_ESM_BIN` to Node 12.17.0,
-`NODE13_ESM_BIN` to Node 13.2.0 and `NODE13_UNFLAGGED_ESM_BIN` to Node 13.7.0.
-After setting those paths, run:
-
-```sh
+export NODE8_BIN=/path/to/node-8.0.0
+export NODE_ESM_BIN=/path/to/node-12.17.0
+export NODE13_ESM_BIN=/path/to/node-13.2.0
+export NODE13_UNFLAGGED_ESM_BIN=/path/to/node-13.7.0
 npm run verify
 ```
 
-`npm run verify` checks lint, formatting, syntax and metadata, generated documentation
-and examples, source coverage, declarations, build recovery, package contents and
-installed consumers. It also runs bundler checks, numerical oracles and curated
-mutations. `npm run verify:all` adds Chromium, Firefox and WebKit checks against the
-same archive, including both browser bundles and the README example. Install the
-pinned browser engines first with `npx playwright install chromium firefox webkit`
-(add `--with-deps` on Linux).
+`npm run verify` checks lint, formatting, syntax, metadata, generated documentation and examples, source coverage, declarations, build recovery, package contents and installed consumers. It also runs bundler checks, numerical oracles and curated mutations. `npm run verify:all` adds Chromium, Firefox and WebKit checks against the same archive, including both browser bundles and the README example. Install the pinned engines first with `npx playwright install chromium firefox webkit` (add `--with-deps` on Linux).
 
-Both gates build and pack one candidate and reuse its SHA-256-identified tarball.
-Pass an existing candidate with `-- --tarball <path>`; a missing supplied archive
-fails immediately. CI is configured for Node.js 22 and 24 on Linux and Windows;
-configuration alone is not a passing run.
+To try a local build, run `npm run pack:package` and install `artifacts/go-numbers-{{VERSION}}.tgz` by absolute path from a separate consumer project. Pass `-- --tarball <path>` to either verification command to check an existing candidate.
 
-The coverage badge measures executable source-line coverage. The documentation
-badge measures public API reference coverage. Neither badge guarantees correctness
-for every input. Verification additionally requires 100% runtime branch and
-function coverage.
+The coverage badge measures executable source-line coverage. The documentation badge measures public API reference coverage. Neither badge guarantees correctness for every input. Verification also requires 100% runtime branch and function coverage. The source checkout includes `docs/test-coverage.md` for regression checks and their limits.
 
-See the [development guide](https://github.com/fishgoldworks/go-numbers/blob/master/CONTRIBUTING.md)
-for browser setup, exact-runtime selection, build recovery, candidate handling and
-benchmark procedures. The source checkout also includes `docs/test-coverage.md`
-for maintained regression responsibilities.
+See the [development guide](https://github.com/fishgoldworks/go-numbers/blob/master/CONTRIBUTING.md) for exact-runtime selection, build recovery, candidate handling and benchmark procedures.
 
 ## Further reading
 
-- [Full API documentation](docs/API.md): signatures, parameters, examples and behavioural contracts.
-- [Changelog](CHANGELOG.md): release changes and published history.
-- [Development guide](https://github.com/fishgoldworks/go-numbers/blob/master/CONTRIBUTING.md): contributor setup, verification, release and benchmark procedures.
+- [Full API documentation](docs/API.md) covers signatures, parameters, return values, errors and examples.
+- [Changelog](CHANGELOG.md) records release changes.
+- [Development guide](https://github.com/fishgoldworks/go-numbers/blob/master/CONTRIBUTING.md) covers contributor setup, verification, release and benchmark procedures.
 
 ## Licence
 

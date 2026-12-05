@@ -30,7 +30,23 @@ test('docs regenerates metadata and headings; checking stale output never writes
     fs.writeFileSync(path.join(root, 'index.js'), 'module.exports = {alpha() {}, BETA: 2};\n');
     fs.writeFileSync(
       path.join(root, 'scripts/README.template.md'),
-      '# Fixture\n\nVersion {{VERSION}}, {{CALLABLE_COUNT}} functions, {{CONSTANT_COUNT}} constants.\n\n{{TOC}}\n\n## Usage\n\n```js\n// ## Hidden\n```\n\n## Usage\n'
+      [
+        '# Fixture',
+        '',
+        'Version {{VERSION}}, {{CALLABLE_COUNT}} functions, {{CONSTANT_COUNT}} constants.',
+        'Node.js {{NODE_MIN_VERSION}} or later ({{NODE_RANGE}}).',
+        '',
+        '{{TOC}}',
+        '',
+        '## Usage',
+        '',
+        '```js',
+        '// ## Hidden',
+        '```',
+        '',
+        '## Usage',
+        ''
+      ].join('\n')
     );
     fs.writeFileSync(
       path.join(root, 'scripts/API.template.md'),
@@ -75,6 +91,7 @@ test('docs regenerates metadata and headings; checking stale output never writes
     const generated = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
 
     assert.match(generated, /Version 3\.2\.1, 1 functions, 1 constants\./);
+    assert.match(generated, /Node\.js 18\.0\.0 or later \(>=18\)\./);
     assert.match(generated, /\[Usage\]\(#usage\)/);
     assert.match(generated, /\[Usage\]\(#usage-1\)/);
     assert.doesNotMatch(generated, /\[Hidden\]/);

@@ -688,7 +688,7 @@ The result is in `[0, 1)`. Integer inputs and both signed zeros produce positive
 
 This contract can matter near a representational boundary: `getFraction(1 + Number.EPSILON)` is `2e-16`, the fractional digits of `1.0000000000000002`, rather than the exact binary subtraction remainder. Input text is first converted to a JavaScript number; decimal digits lost during that conversion cannot be recovered. These functions are not suitable as a replacement for decimal-money arithmetic.
 
-[`getInteger`](#getintegervalue-defaultvalue) and [`getFraction`](#getfractionvalue-defaultvalue) are **not complementary parts for negative values**: `getInteger(-1.25)` is `-2` and `getFraction(-1.25)` is `0.25`.
+[`getInteger`](#getintegervalue-defaultvalue) and `getFraction` are **not complementary parts for negative values**: `getInteger(-1.25)` is `-2` and `getFraction(-1.25)` is `0.25`.
 
 See [legacy parsing inputs](#legacy-parsing-inputs-fallback-values-and-errors) for conversion hooks and fallback rules.
 
@@ -841,6 +841,11 @@ isClose(
   100.4,
   { absoluteTolerance: .5, relativeTolerance: 0 },
 );                                                         // => true
+isClose(
+  10,
+  10.05,
+  { absoluteTolerance: .05, relativeTolerance: 0 },
+);                                                         // => false
 isClose(1e-12, 0);                                         // => false
 isClose(1e-12, 0, { absoluteTolerance: 1e-12 });           // => true
 isClose(Infinity, Infinity);                               // => true
@@ -862,6 +867,10 @@ Compare numeric results using absolute **or** relative tolerance. Both checked v
 Tolerances must be finite, nonnegative primitive numbers. Invalid types throw `TypeError`; negative or non-finite values throw `RangeError`. Relative tolerances of one or greater are allowed, but permit very broad matches. Defaults are a convenience, not a universal accuracy guarantee; choose tolerances for the application's units and error budget.
 
 Conceptually, closeness means `|a - b| <= max(absoluteTolerance, relativeTolerance * max(|a|, |b|))`. The implementation compares normalised distances instead of blindly multiplying a threshold, avoiding overflow and subnormal underflow/round-up errors. As with other Number operations, threshold comparisons use binary floating-point arithmetic, not an exact real-number oracle.
+
+With an absolute tolerance of `0.05` and a relative tolerance of `0`, comparing
+`10` with `10.05` returns `false`. The represented difference is slightly
+greater than `0.05`.
 
 For an animation, `{ absoluteTolerance: 0.5, relativeTolerance: 0 }` can mean "within half a pixel". Closeness is **not transitive**: A can be close to B and B to C without A being close to C. Do not use this as the equality relation for hash keys, sorting, or deduplication.
 
@@ -959,7 +968,7 @@ ceil(Number.MAX_VALUE, -308);  // => Infinity
 
 **Notes**
 
-Directed decimal rounding: [`ceil`](#ceilvalue-decimalplaces) goes toward positive infinity and [`floor`](#floorvalue-decimalplaces) toward negative infinity. Both share [`round`](#roundvalue-decimalplaces)'s shortest-decimal representation policy, primitive precision range **[-308, 324]**, intrinsic number-box handling and error policy. They do not use naive multiplication/division by a binary power of ten.
+Directed decimal rounding: `ceil` goes toward positive infinity and [`floor`](#floorvalue-decimalplaces) toward negative infinity. Both share [`round`](#roundvalue-decimalplaces)'s shortest-decimal representation policy, primitive precision range **[-308, 324]**, intrinsic number-box handling and error policy. They do not use naive multiplication/division by a binary power of ten.
 
 Numeric `NaN`, infinities and signed zero pass through after validating precision. Negative values rounded to zero produce `-0`; output overflow yields signed infinity. The output is the nearest representable Number to the selected decimal result, not an exact decimal storage type. [`floor`](#floorvalue-decimalplaces) is not an alias for [`getInteger`](#getintegervalue-defaultvalue): the latter extracts/parses input before integer flooring and supports a fallback.
 
@@ -1002,9 +1011,9 @@ floor('12.5');                   // => throws TypeError
 
 **Notes**
 
-Directed decimal rounding: [`ceil`](#ceilvalue-decimalplaces) goes toward positive infinity and [`floor`](#floorvalue-decimalplaces) toward negative infinity. Both share [`round`](#roundvalue-decimalplaces)'s shortest-decimal representation policy, primitive precision range **[-308, 324]**, intrinsic number-box handling and error policy. They do not use naive multiplication/division by a binary power of ten.
+Directed decimal rounding: [`ceil`](#ceilvalue-decimalplaces) goes toward positive infinity and `floor` toward negative infinity. Both share [`round`](#roundvalue-decimalplaces)'s shortest-decimal representation policy, primitive precision range **[-308, 324]**, intrinsic number-box handling and error policy. They do not use naive multiplication/division by a binary power of ten.
 
-Numeric `NaN`, infinities and signed zero pass through after validating precision. Negative values rounded to zero produce `-0`; output overflow yields signed infinity. The output is the nearest representable Number to the selected decimal result, not an exact decimal storage type. [`floor`](#floorvalue-decimalplaces) is not an alias for [`getInteger`](#getintegervalue-defaultvalue): the latter extracts/parses input before integer flooring and supports a fallback.
+Numeric `NaN`, infinities and signed zero pass through after validating precision. Negative values rounded to zero produce `-0`; output overflow yields signed infinity. The output is the nearest representable Number to the selected decimal result, not an exact decimal storage type. `floor` is not an alias for [`getInteger`](#getintegervalue-defaultvalue): the latter extracts/parses input before integer flooring and supports a fallback.
 
 ---
 

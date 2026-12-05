@@ -152,11 +152,20 @@ function summary(reference, api) {
 }
 
 function render(template, metadata, api, reference) {
+  const consumerNodeRange = metadata.private
+    ? require('./package-layout').consumerManifest().engines.node
+    : metadata.engines.node;
   const fields = {
     VERSION: metadata.version,
     NAME: metadata.name,
     LICENSE: metadata.license,
-    NODE_RANGE: metadata.private ? require('./package-layout').consumerManifest().engines.node : metadata.engines.node,
+    NODE_RANGE: consumerNodeRange,
+    NODE_MIN_VERSION: /^>=(\d+(?:\.\d+){0,2})$/
+      .exec(consumerNodeRange)?.[1]
+      .split('.')
+      .concat(['0', '0'])
+      .slice(0, 3)
+      .join('.'),
     TYPESCRIPT_VERSION: metadata.devDependencies.typescript,
     ESBUILD_VERSION: metadata.devDependencies.esbuild,
     CALLABLE_COUNT: String(Object.values(api).filter((value) => typeof value === 'function').length),
