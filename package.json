@@ -2,7 +2,7 @@
   "name": "go-numbers",
   "version": "1.0.0",
   "private": true,
-  "description": "JavaScript utilities for checking and parsing numbers, rounding values, applying bounds and comparing within a tolerance.",
+  "description": "Number utilities for checking, parsing, rounding and comparison.",
   "license": "MIT",
   "author": {
     "name": "fishgoldworks",
